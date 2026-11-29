@@ -1,0 +1,11 @@
+{
+  "decision": "rejected",
+  "challenger": 3,
+  "champion_before": 2,
+  "reasons": [
+    "on drifted data it is only -0.317 better than the champion (needs >= 0.02)",
+    "on clean data it is 0.392 worse than the champion (allowed 0.03)"
+  ],
+  "drift_gain": -0.3165,
+  "clean_drop": 0.3922
+}
