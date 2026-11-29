@@ -43,7 +43,7 @@ jobs:
 
       - name: 3. Prompt gate (success rate, rounds, cost vs baseline)
         run: |
-          python -m eval.run_eval --mode fake --prompt-version "$(cat eval/candidate_prompt.txt)"
+          python -m eval.run_eval --mode fake --prompt-version "$(tr -d '\r\n' < eval/candidate_prompt.txt)"
           python -m eval.gate
 
       - name: 4. Retrain the scorer (local MLflow, nothing is written to DagsHub)
