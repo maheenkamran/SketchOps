@@ -1,51 +1,143 @@
 apiVersion: 1
 groups:
-  - orgId: 1
-    name: sketchops
-    folder: SketchOps
-    interval: 1m
-    rules:
-      - uid: high-failure-rate
-        title: High build failure rate
-        condition: C
-        for: 5m
-        noDataState: OK
-        execErrState: Error
-        labels: {severity: critical}
-        annotations: {summary: "More than 40% of builds failed in the last 10 minutes"}
-        data:
-          - refId: A
-            relativeTimeRange: {from: 600, to: 0}
-            datasourceUid: prometheus
-            model: {refId: A, expr: 'sum(increase(sketchops_builds_total{status="failed"}[10m])) / clamp_min(sum(increase(sketchops_builds_total[10m])),1)', instant: true}
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              datasource: {type: __expr__, uid: __expr__}
-              conditions:
-                - evaluator: {type: gt, params: [0.4]}
-      - uid: high-p95-latency
-        title: High p95 build latency
-        condition: C
-        for: 5m
-        noDataState: OK
-        execErrState: Error
-        labels: {severity: critical}
-        annotations: {summary: "p95 build latency above 90s"}
-        data:
-          - refId: A
-            relativeTimeRange: {from: 600, to: 0}
-            datasourceUid: prometheus
-            model: {refId: A, expr: 'histogram_quantile(0.95, sum(rate(sketchops_build_latency_seconds_bucket[10m])) by (le))', instant: true}
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              datasource: {type: __expr__, uid: __expr__}
-              conditions:
-                - evaluator: {type: gt, params: [90]}
+- orgId: 1
+  name: sketchops
+  folder: SketchOps
+  interval: 1m
+  rules:
+  - uid: high-failure-rate
+    title: High build failure rate
+    condition: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: More than 40% of builds failed in the last 10 minutes
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: sum(increase(sketchops_builds_total{status="failed"}[10m])) / clamp_min(sum(increase(sketchops_builds_total[10m])),1)
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.4
+  - uid: high-p95-latency
+    title: High p95 build latency
+    condition: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: p95 build latency above 90s
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: histogram_quantile(0.95, sum(rate(sketchops_build_latency_seconds_bucket[10m])) by (le))
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 90
+  - uid: high-http-error-rate
+    title: High HTTP error rate
+    condition: C
+    for: 2m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: More than 5% of HTTP requests returned a 5xx error in the last 10 minutes
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: sum(increase(sketchops_http_requests_total{status=~"5.."}[10m])) / clamp_min(sum(increase(sketchops_http_requests_total[10m])),1)
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.05
+  - uid: data-drift-detected
+    title: Data drift detected
+    condition: C
+    for: 1m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: 'Live requests no longer look like the training data (see the KS panel); run: python -m ops.auto_retrain --once'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: max(sketchops_drift_detected)
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.5
