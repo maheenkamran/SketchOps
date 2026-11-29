@@ -1,0 +1,143 @@
+{
+  "prompt_version": "v1",
+  "mode": "fake",
+  "metrics": {
+    "n": 10,
+    "success_rate": 1.0,
+    "avg_rounds": 1.5,
+    "p95_latency_s": 22.73519616050327,
+    "avg_api_calls": 1.6,
+    "avg_tokens": 4500.0,
+    "fallback_rate": 0.0
+  },
+  "rows": [
+    {
+      "score": 0.7997552894076922,
+      "success": true,
+      "rounds": 2,
+      "latency_s": 22.11913469885396,
+      "api_calls": 3,
+      "tokens": 6000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_00",
+      "wall_s": 0.0010008811950683594
+    },
+    {
+      "score": 0.7539093575898859,
+      "success": true,
+      "rounds": 2,
+      "latency_s": 19.598605828095064,
+      "api_calls": 2,
+      "tokens": 6000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_01",
+      "wall_s": 0.0
+    },
+    {
+      "score": 0.7531903112090723,
+      "success": true,
+      "rounds": 1,
+      "latency_s": 11.64856841173653,
+      "api_calls": 1,
+      "tokens": 3000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_02",
+      "wall_s": 0.0
+    },
+    {
+      "score": 0.7550301232778519,
+      "success": true,
+      "rounds": 1,
+      "latency_s": 10.562854872978228,
+      "api_calls": 1,
+      "tokens": 3000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_03",
+      "wall_s": 0.0
+    },
+    {
+      "score": 0.759609412255894,
+      "success": true,
+      "rounds": 2,
+      "latency_s": 19.382234065053936,
+      "api_calls": 2,
+      "tokens": 6000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_04",
+      "wall_s": 0.0
+    },
+    {
+      "score": 0.8269916136053561,
+      "success": true,
+      "rounds": 2,
+      "latency_s": 12.486587677911924,
+      "api_calls": 2,
+      "tokens": 6000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_05",
+      "wall_s": 0.0
+    },
+    {
+      "score": 0.7827924692271511,
+      "success": true,
+      "rounds": 1,
+      "latency_s": 11.127267232987442,
+      "api_calls": 1,
+      "tokens": 3000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_06",
+      "wall_s": 0.0009965896606445312
+    },
+    {
+      "score": 0.8356851294952664,
+      "success": true,
+      "rounds": 1,
+      "latency_s": 6.562968264446933,
+      "api_calls": 1,
+      "tokens": 3000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_07",
+      "wall_s": 0.0
+    },
+    {
+      "score": 0.8647774726526779,
+      "success": true,
+      "rounds": 1,
+      "latency_s": 9.098199956149637,
+      "api_calls": 1,
+      "tokens": 3000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_08",
+      "wall_s": 0.0
+    },
+    {
+      "score": 0.9370242423440238,
+      "success": true,
+      "rounds": 2,
+      "latency_s": 22.73519616050327,
+      "api_calls": 2,
+      "tokens": 6000,
+      "model_used": "fake",
+      "fallback_used": false,
+      "id": "fake_09",
+      "wall_s": 0.0
+    }
+  ],
+  "settings": {
+    "threshold": 0.75,
+    "max_rounds": 4,
+    "min_improvement": 0.02,
+    "gemini": "gemini-3.5-flash",
+    "scorer": "trained",
+    "viewport": "1280x800"
+  }
+}
