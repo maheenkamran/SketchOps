@@ -13,6 +13,7 @@ from ops.canary import pick_prompt_version, record_result
 log = logging.getLogger("api")
 app = FastAPI(title="SketchOps API")
 JOBS: dict = {} 
+SHOTS: dict = {}  
 
 
 def run_job(job_id: str, sketch: bytes):
@@ -20,11 +21,14 @@ def run_job(job_id: str, sketch: bytes):
     version = pick_prompt_version()
     JOBS[job_id]["prompt_version"] = version
     try:
-        res = build(sketch, version)
+        res = build(sketch, version, explain=True)
     except Exception as e:
         log.exception("build crashed")
         res = dict(success=False, rounds=0, latency_s=0, api_calls=0, error=str(e), score=0.0)
     metrics.record(res)
+    shot = res.pop("screenshot", None) 
+    if shot:
+        SHOTS[job_id] = shot
     record_result(version, bool(res.get("success")))
     job = JOBS[job_id]
     job.update({k: v for k, v in res.items() if k != "html"})
@@ -67,6 +71,11 @@ def serve_app(job_id: str):
         raise HTTPException(404, "app not found")
     return html
 
+@app.get("/builds/{job_id}/screenshot")
+def get_screenshot(job_id: str):
+    if job_id not in SHOTS:
+        raise HTTPException(404, "no screenshot")
+    return Response(SHOTS[job_id], media_type="image/png")
 
 @app.get("/builds/{job_id}/qr")
 def get_qr(job_id: str):
