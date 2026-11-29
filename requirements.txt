@@ -36,3 +36,4 @@ qrcode[pil]==8.2
 prometheus-client==0.26.0
 azure-storage-blob==12.31.1
 langfuse==2.60.10
+httpx==0.29.0
