@@ -1,0 +1,8 @@
+{
+  "model_version": 1,
+  "model": "xgboost",
+  "test": {
+    "balanced_accuracy": 0.8458,
+    "roc_auc": 0.8968
+  }
+}
