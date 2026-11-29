@@ -68,7 +68,8 @@ def explain(sketch: bytes, screenshot: bytes) -> dict:
     x = features(sketch, screenshot, m["uses_embeddings"], m["params"])
     p = float(m["model"].predict_proba(x)[0, 1])
     out = dict(model_version=int(m["version"]), probability=round(p, 4), threshold=m["threshold"],
-               score=round(to_agent_scale(p, m["threshold"], config.SCORE_THRESHOLD), 4), passed=p >= m["threshold"])
+               score=round(to_agent_scale(p, m["threshold"], config.SCORE_THRESHOLD), 4), passed=p >= m["threshold"],
+               features={k: round(float(x[0, i]), 4) for i, k in enumerate(FEATURES)})
     if hasattr(m["model"], "get_booster") and not m["uses_embeddings"]:
         contrib = m["model"].get_booster().predict(xgboost.DMatrix(x), pred_contribs=True)[0]
         out["base_value"] = round(float(contrib[-1]), 4)

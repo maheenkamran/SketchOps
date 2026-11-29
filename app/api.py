@@ -1,19 +1,66 @@
+"""FastAPI backend:  POST /builds  ->  GET /builds/{id}  ->  GET /apps/{id}  (+ /qr, /metrics)"""
 import logging
+import os
+import time
 import uuid
 
-from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from agent.build import build
 from app import metrics
 from app.deploy import deploy_app, load_app, qr_png
+from monitoring.drift import DriftMonitor, sketch_stats
 from ops.canary import pick_prompt_version, record_result
 
 log = logging.getLogger("api")
 app = FastAPI(title="SketchOps API")
-JOBS: dict = {} 
-SHOTS: dict = {}  
+JOBS: dict = {}  # in-memory; fine for a course project
+SHOTS: dict = {}  # job_id -> PNG of the best round
+monitor = DriftMonitor.load()  # compares live requests with the training reference (monitoring/reference.json)
+
+
+@app.middleware("http")
+async def track_requests(request: Request, call_next):
+    """Request count by status and latency by endpoint -> Prometheus (error rate = 5xx share)."""
+    start, status = time.perf_counter(), 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        path = getattr(request.scope.get("route"), "path", "unmatched")
+        if path != "/metrics":
+            metrics.HTTP_REQUESTS.labels(request.method, path, str(status)).inc()
+            metrics.HTTP_LATENCY.labels(path).observe(time.perf_counter() - start)
+
+
+def _observe(sketch: bytes, explanation: dict = None):
+    """Feed one request into the drift monitor: the sketch photo's stats + what the scorer saw and said."""
+    values = {}
+    try:
+        values.update(sketch_stats(sketch))
+    except Exception:
+        log.warning("could not read sketch stats")
+    if explanation and "probability" in explanation:
+        values["probability"] = explanation["probability"]
+        values.update(explanation.get("features") or {})
+        if "model_version" in explanation:
+            metrics.MODEL_VERSION.set(explanation["model_version"])
+    monitor.observe(values)
+
+
+def _explain(sketch: bytes, screenshot: bytes) -> dict:  # a function of its own so tests can replace it
+    from scoring.trained_score import explain
+    return explain(sketch, screenshot)
+
+
+def _load_scorer():
+    from scoring import trained_score
+    trained_score._cache.clear()  # forget the old champion; the next request loads the current @champion
+    return int(trained_score.load()["version"])
 
 
 def run_job(job_id: str, sketch: bytes):
@@ -26,9 +73,10 @@ def run_job(job_id: str, sketch: bytes):
         log.exception("build crashed")
         res = dict(success=False, rounds=0, latency_s=0, api_calls=0, error=str(e), score=0.0)
     metrics.record(res)
-    shot = res.pop("screenshot", None) 
+    shot = res.pop("screenshot", None)  # bytes: keep out of the JSON job record
     if shot:
         SHOTS[job_id] = shot
+    _observe(sketch, res.get("explanation"))
     record_result(version, bool(res.get("success")))
     job = JOBS[job_id]
     job.update({k: v for k, v in res.items() if k != "html"})
@@ -36,6 +84,7 @@ def run_job(job_id: str, sketch: bytes):
         job["url"] = deploy_app(job_id, res["html"])
         job["status"] = "done"
     else:
+        # keep best attempt viewable even if below threshold
         if res.get("html"):
             job["url"] = deploy_app(job_id, res["html"])
         job["status"] = "failed"
@@ -71,11 +120,52 @@ def serve_app(job_id: str):
         raise HTTPException(404, "app not found")
     return html
 
+
+@app.post("/score")
+async def score_pair(sketch: UploadFile = File(...), screenshot: UploadFile = File(...)):
+    """Serve the registered scorer directly: (sketch, page screenshot) -> pass probability + SHAP explanation."""
+    s, shot = await sketch.read(), await screenshot.read()
+    if not s or not shot or len(s) > 10_000_000 or len(shot) > 10_000_000:
+        raise HTTPException(400, "Upload two images under 10 MB")
+    try:
+        out = await run_in_threadpool(_explain, s, shot)
+    except OSError:  # PIL: not an image
+        raise HTTPException(400, "Both files must be images")
+    except Exception as e:
+        log.exception("scoring failed")
+        raise HTTPException(500, f"scoring failed: {e}")
+    _observe(s, out)
+    return out
+
+
+@app.get("/drift")
+def drift():
+    """The drift monitor's verdict per variable (what the retraining loop polls)."""
+    return monitor.status()
+
+
+@app.post("/admin/reload")
+def reload_model(x_admin_token: str = Header(default=None)):
+    """After a promotion or rollback: load the current @champion and start the drift window afresh."""
+    need = os.getenv("ADMIN_TOKEN")
+    if need and x_admin_token != need:
+        raise HTTPException(403, "forbidden")
+    monitor.reload()
+    try:
+        version = _load_scorer()
+        metrics.MODEL_VERSION.set(version)
+    except Exception as e:  # e.g. mock mode: no registry
+        log.warning("could not load the champion: %s", e)
+        version = None
+    return {"reloaded": True, "model_version": version}
+
+
 @app.get("/builds/{job_id}/screenshot")
 def get_screenshot(job_id: str):
     if job_id not in SHOTS:
         raise HTTPException(404, "no screenshot")
     return Response(SHOTS[job_id], media_type="image/png")
+
 
 @app.get("/builds/{job_id}/qr")
 def get_qr(job_id: str):

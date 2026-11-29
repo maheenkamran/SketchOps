@@ -1,0 +1,6 @@
+outs:
+- md5: 2f75c15f302d2891887f97f90fad1fdd.dir
+  size: 7568067
+  nfiles: 175
+  hash: md5
+  path: drift
