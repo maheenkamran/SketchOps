@@ -1,4 +1,3 @@
-"""build(sketch, prompt_version) -> dict   (the contract in shared/contracts.py; called by the eval runner and the API)"""
 import time
 
 from agent.graph import run_agent
@@ -19,7 +18,7 @@ def _score_fn():
     return score
 
 
-def build(sketch: bytes, prompt_version: str = None) -> dict:
+def build(sketch: bytes, prompt_version: str = None, explain: bool = False) -> dict:
     prompt_version = prompt_version or config.STABLE_PROMPT_VERSION
     t0 = time.time()
     prompts = get_prompt(prompt_version)
@@ -40,4 +39,18 @@ def build(sketch: bytes, prompt_version: str = None) -> dict:
         trace_id=trace_id,
     )
     end_trace(trace_id, {k: v for k, v in result.items() if k != "html"})
+
+    if explain: 
+        result["scores"] = [round(x, 4) for x in st.get("scores", [])]
+        result["threshold"] = config.SCORE_THRESHOLD
+        top = max(st.get("history", []), key=lambda h: h["score"], default=None)
+        if top and top.get("screenshot"):
+            result["screenshot"] = top["screenshot"]
+            result["best_round"] = top["round"]
+            if config.SCORER == "trained" and not config.MOCK_MODE:
+                try:
+                    from scoring.trained_score import explain as explain_score
+                    result["explanation"] = explain_score(sketch, top["screenshot"])
+                except Exception as e:
+                    result["explanation"] = {"error": str(e)}
     return result
