@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Cache SigLIP model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-siglip-7fd15f06
+
+      - name: Install dependencies
+        run: |
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: 1. Unit tests
+        run: pytest -q
+
+      - name: Pull data from DagsHub
+        run: |
+          dvc remote modify origin --local auth basic
+          dvc remote modify origin --local user "${{ secrets.DAGSHUB_USER }}"
+          dvc remote modify origin --local password "${{ secrets.DAGSHUB_TOKEN }}"
+          dvc pull $(git ls-files '*.dvc')
+
+      - name: 2. Data validation
+        run: python -m pipeline.validate
+
+      - name: 3. Prompt gate (success rate, rounds, cost vs baseline)
+        run: |
+          python -m eval.run_eval --mode fake --prompt-version "$(cat eval/candidate_prompt.txt)"
+          python -m eval.gate
+
+      - name: 4. Retrain the scorer (local MLflow, nothing is written to DagsHub)
+        run: dvc repro
+
+      - name: 5. Model gate (candidate vs production benchmark on the fixed test split)
+        run: python -m eval.model_gate
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            reports/
+            eval/results/
