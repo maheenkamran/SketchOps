@@ -1,15 +1,14 @@
-# docker compose -f infra/docker-compose.yml up --build
 services:
   sandbox:
     build: { context: .., dockerfile: sandbox/Dockerfile }
-    networks: [sandbox_net]          
+    networks: [ sandbox_net ] 
     mem_limit: 1g
     cpus: 1.0
     pids_limit: 256
     read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    tmpfs: [ /tmp ]
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
 
   api:
     build: { context: .., dockerfile: infra/Dockerfile.app }
@@ -17,25 +16,24 @@ services:
     environment:
       SANDBOX_URL: http://sandbox:9000
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
-    ports: ["8000:8000"]
-    volumes: ["../data:/code/data"]
-    depends_on: [sandbox]
-    networks: [sandbox_net, default]
+    ports: [ "8000:8000" ]
+    volumes: ["../data:/code/data", "../monitoring:/code/monitoring", "hf_cache:/code/.hf"]
+    depends_on: [ sandbox ]
+    networks: [ sandbox_net, default ]
 
   ui:
-    build: { context: .., dockerfile: infra/Dockerfile.app }
-    command: streamlit run app/ui.py --server.port 8501 --server.address 0.0.0.0
+    build: { context: .., dockerfile: infra/Dockerfile.ui }
     environment:
       API_URL: http://api:8000
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
-    ports: ["8501:8501"]
-    depends_on: [api]
+    ports: [ "8501:8501" ]
+    depends_on: [ api ]
 
   prometheus:
     image: prom/prometheus:v2.54.1
-    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
-    ports: ["9090:9090"]
-    depends_on: [api]
+    volumes: [ "./prometheus.yml:/etc/prometheus/prometheus.yml:ro" ]
+    ports: [ "9090:9090" ]
+    depends_on: [ api ]
 
   grafana:
     image: grafana/grafana:11.2.0
@@ -46,9 +44,12 @@ services:
       - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
       - ./grafana/dashboard.json:/var/lib/grafana/dashboards/dashboard.json:ro
       - ./grafana/alerts.yml:/etc/grafana/provisioning/alerting/alerts.yml:ro
-    ports: ["3000:3000"]
-    depends_on: [prometheus]
+    ports: [ "3000:3000" ]
+    depends_on: [ prometheus ]
 
 networks:
   sandbox_net:
     internal: true
+
+volumes:
+  hf_cache:
