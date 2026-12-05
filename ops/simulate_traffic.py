@@ -1,7 +1,3 @@
-"""Send (sketch, page screenshot) pairs to the running API like real users would, then show the drift verdict.
-    python -m ops.simulate_traffic --mode clean --n 40     # normal traffic: sketches as they are (test webpages)
-    python -m ops.simulate_traffic --mode drift --n 40     # drifted traffic: bad-phone-photo versions of the same pairs
-Needs the API running with the trained scorer:  SCORER=trained MOCK_MODE=0 uvicorn app.api:app --port 8000"""
 import argparse
 import os
 import time
@@ -33,7 +29,7 @@ def main():
     a = ap.parse_args()
     for i, r in enumerate(pairs(a.mode, a.n, a.seed).itertuples(), 1):
         t = time.time()
-        resp = requests.post(f"{a.api}/score", timeout=120, files={
+        resp = requests.post(f"{a.api}/score", timeout=900, files={
             "sketch": ("sketch.png", (DATA / r.sketch_path).read_bytes()),
             "screenshot": ("shot.png", (DATA / r.render_path).read_bytes())})
         j = resp.json()
