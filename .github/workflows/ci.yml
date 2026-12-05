@@ -60,3 +60,22 @@ jobs:
           path: |
             reports/
             eval/results/
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to the AWS server
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 40m
+          script_stop: true
+          script: |
+            cd ~/SketchOps
+            git pull
+            sudo docker compose --env-file .env -f infra/docker-compose.yml up -d --build
+            sleep 40
+            curl -fsS http://localhost:8000/health
