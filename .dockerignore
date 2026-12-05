@@ -19,6 +19,7 @@ data/raw/sketch2code/
 data/renders/
 data/renders_v2/
 data/apps/
+data/drift/
 data/validated/
 data/split/
 data/pairs/
@@ -30,6 +31,3 @@ docker_results/
 last_screenshot.png
 sandbox/vendor/
 
-# D2 (Maheen) - not part of this image
-app/
-infra/

@@ -79,5 +79,6 @@ if up and st.button("Build my app", type="primary"):
         with a:
             components.html(requests.get(f"{API}/apps/{job}", timeout=30).text, height=700, scrolling=True)
         with b:
-            st.image(f"{API}/builds/{job}/qr", caption="Scan to open on your phone")
+            qr = requests.get(f"{API}/builds/{job}/qr", timeout=30)
+            st.image(qr.content, caption="Scan to open on your phone")
             st.code(j["url"])
