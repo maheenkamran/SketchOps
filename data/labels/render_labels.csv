@@ -1,344 +1,684 @@
 sketch_id,prompt_version,round,claude_label,claude_reason,human_label,human_labelled_at
 s2c_1009_0,v1,1,1,"Title with links top right, timeline of items with dots: matches",,
 s2c_1009_0,v1,2,1,Same timeline layout; one extra item is minor,1,2026-11-24T16:27:59
+s2c_1009_0,v2,1,1,"Title with links top right, vertical timeline of dated entries: matches",,
+s2c_1009_0,v2,2,1,Same timeline layout with title and right-side links,,
 s2c_1009_1,v1,1,1,"Title, right links, vertical timeline line with 6 items: matches",1,2026-11-24T16:28:05
 s2c_1009_1,v1,2,1,Same timeline layout as the sketch,,
+s2c_1009_1,v2,1,1,"Title, right links, vertical timeline with dots and items: matches",1,2026-12-06T17:34:53
+s2c_1009_1,v2,2,1,Same timeline layout as the sketch,,
 s2c_10414_0,v1,1,0,Sketch is only a chart (two waves and a vertical line); page adds a header bar and a row of 3 stat cards that are not drawn,0,2026-11-24T16:59:34
 s2c_10414_0,v1,2,0,Same as round 1: chart matches but a header and 3 stat cards were added,0,2026-11-24T16:59:24
+s2c_10414_0,v2,1,0,"Sketch is only a heading and one line of text; page adds a nav header, two buttons and a footer",0,2026-12-06T17:38:37
+s2c_10414_0,v2,2,1,"Centred heading with a line of text below, nothing big added: matches",,
 s2c_10473_0,v1,1,1,"Header with logo, left sidebar list, text, big image, bar, image grids, footer: matches",,
 s2c_10473_0,v1,2,1,Same layout as round 1 and the sketch,,
+s2c_10473_0,v2,1,1,"Top bar, left sidebar of links, hero box, rows of image cards: matches",,
+s2c_10473_0,v2,2,1,Same sidebar + hero + image-card grid layout,,
 s2c_10512_0,v1,1,1,"Box with teal title, 3 icons top right, text lines, small image at bottom centre: matches",,
 s2c_10512_0,v1,2,1,Same single-box layout as the sketch,,
+s2c_10512_0,v2,1,1,"Title with icons top right, short text, small centred image: matches",,
+s2c_10512_0,v2,2,1,"Same single-block layout: title, icons right, text, centred image",,
 s2c_10564_0,v1,1,1,"Nav, centred heading, 2-column form, wide field, text with textarea, buttons, footer: all present; footer simpler than drawn",,
 s2c_10564_0,v1,2,1,Same form layout as round 1; sections in sketch order,,
+s2c_10564_0,v2,1,1,"Nav, heading, two-column form card with buttons, two-column footer: matches",,
+s2c_10564_0,v2,2,1,Same form layout with header and two-column footer,,
 s2c_10676_0,v1,1,1,"Green page, nav links top right with line, text left, image right: matches",,
 s2c_10676_0,v1,2,1,Same two-column layout as the sketch,,
+s2c_10676_0,v2,1,1,"Green page, nav links top right, text left and image right: matches",1,2026-12-06T17:36:04
+s2c_10676_0,v2,2,1,Same text-left / image-right layout on green,1,2026-12-06T17:35:43
 s2c_10679_0,v1,1,1,"Nav, image top left, heading, text, bold lines, 3-column table, closing text: matches",,
 s2c_10679_0,v1,2,1,Same sections and order as the sketch,,
+s2c_10679_0,v2,1,1,"Nav, image at top, heading, long text, row of 3 boxes, text below: matches (image wider than drawn)",,
+s2c_10679_0,v2,2,1,"Same order: image, heading, text, 3-column row, closing text",,
 s2c_10679_1,v1,1,1,"Image, heading, paragraphs, 3x3 table, text with bullet lists: matches",,
 s2c_10679_1,v1,2,1,Same layout as the sketch,,
+s2c_10679_1,v2,1,1,"Image at top, heading, text, 3-column table, text below: matches (image wider than drawn)",,
+s2c_10679_1,v2,2,1,"Image top-left, heading, text, 3-column table, closing text: matches",,
 s2c_10787_0,v1,1,1,"Label with 4 circles on the left, text box with title in the middle, caption below: matches",,
 s2c_10787_0,v1,2,1,Same arrangement as the sketch,,
+s2c_10787_0,v2,1,1,"Small rating row top-left, heading, one centred text card, short line below: matches",,
+s2c_10787_0,v2,2,1,Same single centred text card with heading and short footer line,,
 s2c_1089_0,v1,1,1,"Centred title, 3 nav boxes, divider, text lines, 2 buttons with text: matches; buttons left-aligned is minor",,
 s2c_1089_0,v1,2,1,Same sections as the sketch,,
+s2c_1089_0,v2,1,1,"Heading, 3 small nav buttons, text block, two buttons: all there (nav moved to the top right)",,
+s2c_1089_0,v2,2,1,"Same parts as the sketch: heading, 3 nav buttons, text, two buttons",,
 s2c_10903_0,v1,1,1,"Logo left and small image right, 4 tabs, two text columns, wide text, bottom box: matches",1,2026-11-24T16:29:34
 s2c_10903_0,v1,2,1,Same layout as the sketch,,
+s2c_10903_0,v2,1,1,"Logo and image top, nav row, two text columns, full-width text, footer: matches",1,2026-12-06T17:33:50
+s2c_10903_0,v2,2,1,"Same two-column text layout under logo and nav, with footer",,
 s2c_10955_0,v1,1,1,Single text column with headings and a short list on the right: matches; right list sits slightly higher,,
+s2c_10955_0,v2,1,1,"Header line, heading, long text column with a small link column on the right: matches",,
+s2c_10955_0,v2,2,1,Same main text column plus right-hand link list,,
 s2c_11069_0,v1,1,1,"Logo and button top, left labels with text, two big images each followed by text: matches",,
 s2c_11069_0,v1,2,1,Same sections and order as the sketch,1,2026-11-24T16:58:41
+s2c_11069_0,v2,1,1,"Logo and button top, left nav boxes, intro text, two image blocks with captions and buttons: matches",1,2026-12-06T17:37:15
+s2c_11069_0,v2,2,1,"Same left nav, intro and two captioned image blocks",1,2026-12-06T17:34:59
 s2c_1118_0,v1,1,1,"Menu top right, centred title, text, input with button, 2 buttons: matches",1,2026-11-24T16:29:56
 s2c_1118_0,v1,2,1,Same centred layout as the sketch,,
+s2c_1118_0,v2,1,1,"Link top right, centred heading and text, email input with button, two small badges: matches",,
+s2c_1118_0,v2,2,1,Same centred signup layout with input and two badges,,
 s2c_11223_0,v1,1,0,"Logo drawn top right but placed top left, and nav moved from centre to the right",0,2026-11-24T16:59:38
 s2c_11223_0,v1,2,1,"Nav boxes and logo on the right as drawn, left list, heading with text: matches",,
+s2c_11223_0,v2,1,1,"Nav boxes centred at top, logo right, left sidebar, heading and text lines as a list: matches",,
+s2c_11223_0,v2,2,1,Same sidebar + main list layout with top nav and logo right,,
 s2c_11223_1,v1,1,0,Title drawn top right but placed left; adds a row of tab pills and turns text sections into cards,1,2026-11-24T16:59:41
 s2c_11223_1,v1,2,0,"Same issues as round 1: title moved left, extra tab row, sections turned into cards",,
+s2c_11223_1,v2,1,1,"Centred nav and logo on top, small left sidebar, main text block: matches",,
+s2c_11223_1,v2,2,1,Same sidebar + main text layout under a top nav,,
 s2c_11223_2,v1,1,1,"Title top right, centred nav with separators, left list, heading and text sections: matches",,
 s2c_11223_2,v1,2,1,Same layout as the sketch,1,2026-11-24T16:28:14
+s2c_11223_2,v2,1,1,"Nav row with logo right, left link column, long main text: matches",1,2026-12-06T17:34:57
+s2c_11223_2,v2,2,1,Same left links + main text layout,,
 s2c_11306_0,v1,1,1,"Header with search, banner, tab bar, row of 6 tiles, panel of 7 items, 6 boxes, bar, 3 cards, footer: matches",,
 s2c_11306_0,v1,2,1,Same long page with every section in order,,
+s2c_11306_0,v2,1,1,"Nav, full-width hero, text, icon row, grid of boxes, row of boxes, CTA, 3 cards, footer: matches",,
+s2c_11306_0,v2,2,1,"Same long page: hero, icon row, box grids, CTA band, 3 cards, footer",,
 s2c_1137_0,v1,1,1,"Header box with image and links, 3-column icon row, bar, image with text, text, bottom box with icons and links: matches",,
 s2c_1137_0,v1,2,1,Same sections and positions as the sketch,1,2026-11-24T16:30:49
+s2c_1137_0,v2,1,1,"Header with logo, title and buttons, row of 3 small items, image-left/text-right, bottom block, footer: matches",1,2026-12-06T17:34:14
 s2c_1137_1,v1,1,1,"Profile header box, icon grid, bar, image with text, paragraphs, bottom card with icons, link row: matches",,
 s2c_1137_1,v1,2,1,Same layout as round 1 and the sketch,,
+s2c_1137_1,v2,1,1,"Image + text header, row of small items, image-left/text-right, text, bottom block with icons, footer: matches",,
+s2c_1137_1,v2,2,1,Same order of sections; a thin promo strip is a small extra,,
 s2c_1137_2,v1,1,1,"Header box with image, icon rows and bar, image with text, paragraphs, bottom card, circles in footer: matches",,
 s2c_1137_2,v1,2,1,Same layout as the sketch,,
+s2c_1137_2,v2,1,1,"Image + text header, two rows of small items, image + text, long text, bottom block: matches",,
+s2c_1137_2,v2,2,1,"Same layout as round 1, all sections in order",,
 s2c_11505_0,v1,1,1,"Title, nav and line, left list beside image, text blocks, 2 boxes, footer text: matches; content wider than drawn",,
 s2c_11505_0,v1,2,1,Same sections and order as the sketch,,
+s2c_11505_0,v2,1,1,"Heading, small left list beside a big image, text, two boxed blocks below: matches",,
+s2c_11505_0,v2,2,1,"Same: left list + image, text, two boxed blocks",,
 s2c_11699_0,v1,1,1,"2 buttons at top, nav row with tabs, box with text left and circle image right, footer line: matches",,
 s2c_11699_0,v1,2,1,Same layout as the sketch,,
+s2c_11699_0,v2,1,1,"Nav top right, heading, text left with round image right, more text: matches",,
+s2c_11699_0,v2,2,1,Same text-left / round-image-right layout,,
 s2c_11859_0,v1,1,1,"Wide left column of text and form groups, narrow right sidebar with inputs: matches",,
 s2c_11859_0,v1,2,1,Same two-column form layout as the sketch,,
+s2c_11859_0,v2,1,1,Wide main column of text and inputs with a narrow right column of boxes: matches,,
+s2c_11859_0,v2,2,1,Same main column + right sidebar layout,,
 s2c_12058_0,v1,1,1,"Menu icon header, centred title and text, label/value rows separated by lines: matches",,
 s2c_12058_0,v1,2,1,Same rows and order as the sketch,,
+s2c_12058_0,v2,1,1,"Menu icon, centred heading and text, then a list of rows: matches",,
+s2c_12058_0,v2,2,1,Same centred intro followed by a list of items,,
 s2c_12138_0,v1,1,1,"Image with text, divider, text, label with 2 buttons, box with big image and input with button: matches",,
 s2c_12138_0,v1,2,1,Same sections as the sketch,,
+s2c_12138_0,v2,1,1,"Image-left/text-right header, centred text, line with input and button, image box with input and button: matches",,
+s2c_12138_0,v2,2,1,Same sections in the same order,,
 s2c_12138_1,v1,1,1,"Header box with image and text, centred heading, bar with buttons, card with image and input: matches",,
 s2c_12138_1,v1,2,1,Same layout as the sketch,1,2026-11-24T16:30:26
+s2c_12138_1,v2,1,1,"Image + text header, centred text, text with input on the right, image box with input and button: matches",,
+s2c_12138_1,v2,2,1,Same layout as round 1,1,2026-12-06T17:35:48
 s2c_12138_2,v1,1,1,"Image with text, heading text, bar with 2 buttons, framed image with input and button, footer: matches",,
 s2c_12138_2,v1,2,1,Same layout as the sketch,,
+s2c_12138_2,v2,1,1,"Image + text header, centred text, signup line, image box with input and button: matches",,
+s2c_12138_2,v2,2,1,Same sections in the same order,,
 s2c_12144_0,v1,1,1,"Title with search, nav bar, thumbnail column beside big image, info box right, text and button, 3 option cards, 2-column footer: matches",,
 s2c_12144_0,v1,2,1,Same product-page layout as the sketch,,
+s2c_12144_0,v2,1,1,"Nav, left icon column, big centre image, right text box, text + right list below, footer columns: matches",,
+s2c_12144_0,v2,2,1,Same three-column top area and text-plus-list section below,,
 s2c_1223_0,v1,1,1,"Title, intro text with blue box on the right overlapping the image, image, two-column text with sidebar: all present and in order",,
 s2c_1223_0,v1,2,1,Same layout as the sketch; extra small newsletter box in the sidebar is minor,,
+s2c_1223_0,v2,1,0,"Heading, text, image with overlapping cyan card match, but the text below gets a right sidebar not in the sketch",1,2026-12-06T17:35:14
+s2c_1223_0,v2,2,0,Same as round 1: an extra right sidebar next to the closing text,0,2026-12-06T17:38:44
 s2c_12634_0,v1,1,1,"Centred image, 3 text columns, 4 small boxes, heading, text, second image, closing text: matches",,
 s2c_12634_0,v1,2,1,Same centred single-column layout as the sketch,,
+s2c_12634_0,v2,1,1,"Image at top, three text columns, row of 4 small boxes, heading, text, big image, text: matches",,
+s2c_12634_0,v2,2,1,Same sections in the same order,,
 s2c_12634_1,v1,1,1,"Image, text, 4 boxes, divider, heading, text, big image, caption: matches",,
 s2c_12634_1,v1,2,1,Same sections and order as the sketch,,
+s2c_12634_1,v2,1,1,"Image at top, text, row of 4 small icons, heading, text, big image, closing text: matches",,
+s2c_12634_1,v2,2,1,"Same order of sections (one heading drawn as a squiggle, which does not matter)",,
 s2c_12634_2,v1,1,1,"Image, text, row of 4 boxes, heading, text, big image, caption with icon, footer: matches",1,2026-11-24T16:57:58
 s2c_12634_2,v1,2,1,Same layout as the sketch,,
+s2c_12634_2,v2,1,1,"Image, text, 4 small boxes, heading, text, big image, text, small badge: matches",1,2026-12-06T17:34:22
+s2c_12634_2,v2,2,1,Same sections in the same order,,
 s2c_12805_0,v1,1,1,"Hero image, title, tab bar, heading, input, paragraphs, small list, input, 2-column footer with boxes: matches",,
 s2c_12805_0,v1,2,1,Same sections and order as the sketch,1,2026-11-24T16:30:46
+s2c_12805_0,v2,1,1,"Image banner, heading, text, input bar, text blocks, signup, two text columns, footer row: matches",,
+s2c_12805_0,v2,2,1,Same long single-column page with two-column section and footer,1,2026-12-06T17:35:22
 s2c_12805_1,v1,1,1,"Hero image, title, tab bar, heading with input, text, input, framed 2-column box with buttons, footer: matches",,
 s2c_12805_1,v1,2,1,Same layout as the sketch,,
+s2c_12805_1,v2,1,1,"Image banner, heading, text, input box, text, second input, two-column footer: matches",,
+s2c_12805_1,v2,2,1,Same sections in the same order,,
 s2c_12805_2,v1,1,1,"Hero image, title, tab bar, headings with inputs, paragraphs, tags, 2-column bottom section, button row: matches",,
 s2c_12805_2,v1,2,1,Same layout as the sketch,,
+s2c_12805_2,v2,1,1,"Image banner, heading, text, input bar, text blocks, second input, two boxed columns, footer: matches",,
+s2c_12805_2,v2,2,1,Same sections in the same order,,
 s2c_12961_0,v1,1,1,"Two header images, nav row, breadcrumb, main text box with right sidebar list, form box with inputs and buttons: matches",1,2026-11-24T16:29:33
 s2c_12961_0,v1,2,1,Same layout as the sketch,,
+s2c_12961_0,v2,1,1,"Two images side by side, nav, main text with right sidebar, form below: matches",,
+s2c_12961_0,v2,2,1,"Same two images, main + sidebar, and form",1,2026-12-06T17:34:17
 s2c_13033_0,v1,1,1,"Logo with title line, labels left with text right, heading, short lists, footer: matches; lower list sits further right than drawn",,
 s2c_13033_0,v1,2,1,Same layout as round 1,,
+s2c_13033_0,v2,1,1,"Small logo, heading, left link column beside main text, more text below: matches",,
+s2c_13033_0,v2,2,0,Adds an image under the left links and a dark call-to-action box that are not in the sketch,0,2026-12-06T17:38:54
 s2c_13166_0,v1,1,1,"Logo and 2 buttons in header, circle image right, form rows with small boxes, list of 4 bars, 3-part footer: matches",,
 s2c_13166_0,v1,2,1,Same layout as the sketch,,
+s2c_13166_0,v2,1,1,"Nav buttons top right, text left with round image right, text and input rows below, footer: matches",,
+s2c_13166_0,v2,2,1,Same text-left / round-image-right layout and lower sections,,
 s2c_13195_0,v1,1,1,"Nav links left and search right, text, boxed list left with text and wide bar right, divider, 4 footer columns: matches",,
 s2c_13195_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:28:37
+s2c_13195_0,v2,1,1,"Nav with search box right, heading, left list box beside text and a wide bar, 4 text columns, footer: matches",,
+s2c_13195_0,v2,2,1,Same sections in the same order,,
 s2c_13211_0,v1,1,1,"Header with button, text band, inputs with tags, call-to-action, wide box, 3 framed rows, footer: matches (squiggles kept as squiggles)",,
 s2c_13211_0,v1,2,1,Same layout as round 1 and the sketch,,
+s2c_13211_0,v2,1,0,Sketch is one column of text rows with small buttons; page adds a right stats sidebar beside the main content,0,2026-12-06T17:38:20
+s2c_13211_0,v2,2,0,Same extra right sidebar as round 1,0,2026-12-06T17:34:45
 s2c_13289_0,v1,1,1,"Narrow left sidebar, title, main box with heading, text, image, text, 3 small boxes, footer text: matches",,
 s2c_13289_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:29:44
+s2c_13289_0,v2,1,1,"Narrow left sidebar, main area with heading, text card, image box, text and small buttons: matches",,
+s2c_13289_0,v2,2,1,Same sidebar + main layout,,
 s2c_13293_0,v1,1,1,"Blue box with title, divider, heading, labels left of 4 inputs, text box, orange button: matches",,
 s2c_13293_0,v1,2,1,Same form layout as the sketch,,
+s2c_13293_0,v2,1,1,"Blue logo with heading, left link column, form fields with a text area and a button: matches",,
+s2c_13293_0,v2,2,1,Same sidebar + form layout,,
 s2c_13302_0,v1,1,1,Big image above a box with title and paragraph: matches,,
 s2c_13302_0,v1,2,1,Same two blocks as the sketch,,
+s2c_13302_0,v2,1,1,"Big image on top, text box below: matches",,
+s2c_13302_0,v2,2,1,Same image-over-text layout,,
 s2c_13470_0,v1,1,1,"Title, long text with boxed notes in between, closing box, footer: matches",,
 s2c_13470_0,v1,2,1,Same text and box sequence as the sketch,,
+s2c_13470_0,v2,1,1,Heading and long text with three highlighted boxes between paragraphs: matches,,
+s2c_13470_0,v2,2,1,Same text column with three highlighted boxes,1,2026-12-06T17:37:30
 s2c_13692_0,v1,1,1,"Logo, search and links in header, text, 4 groups with buttons separated by lines, small icons, footer: matches",,
 s2c_13692_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:28:58
+s2c_13692_0,v2,1,1,"Logo, search box and nav, heading, text, rows of text with small buttons, icons, footer: matches",,
+s2c_13692_0,v2,2,1,Same sections in the same order,1,2026-12-06T17:33:37
 s2c_13734_0,v1,1,1,"Header, 2x2 cards with image, text, button and avatar, heading with small image, 4 text columns, footer circles: matches",1,2026-11-24T16:30:33
 s2c_13734_0,v1,2,1,Same layout as the sketch,,
+s2c_13734_0,v2,1,1,"Nav, 2x2 grid of image cards with buttons, small image with text, footer columns: matches (a title is a small extra)",,
+s2c_13734_0,v2,2,1,"Same 2x2 card grid, image-and-text section and footer",,
 s2c_13735_0,v1,1,1,"Nav with double line, left list, heading, text with image right, divider, link rows: matches",,
 s2c_13735_0,v1,2,1,Same layout as the sketch,,
+s2c_13735_0,v2,1,1,"Nav, left list, heading and text in the middle, image on the right, footer links: matches",,
+s2c_13735_0,v2,2,1,Same three-column middle section between nav and footer,,
 s2c_13737_0,v1,1,1,"Nav row, centred title and text, row of 5 boxes with icon and label: matches; nav links sit further right than drawn",,
 s2c_13737_0,v1,2,1,Same layout as round 1,,
+s2c_13737_0,v2,1,1,"Nav, centred heading and text, row of 5 icon items: matches",,
+s2c_13737_0,v2,2,1,Same centred intro and 5-item row,1,2026-12-06T17:37:49
 s2c_13765_0,v1,1,1,"Header, hero image, two-column mix of image tiles and text, dark footer: matches; tiles shown as plain boxes",,
 s2c_13765_0,v1,2,1,Same two-column image grid with hero and dark footer as the sketch,,
+s2c_13765_0,v2,1,1,"Nav, wide image, mixed grid of images and text, dark footer: matches",,
+s2c_13765_0,v2,2,1,"Same hero, image/text grid and dark footer",,
 s2c_13775_0,v1,1,1,"Title and text column left of a tall image, caption under the image: matches",,
 s2c_13775_0,v1,2,1,Same layout as the sketch,,
+s2c_13775_0,v2,1,1,"Text lines on the left, big image on the right, short text below: matches",,
+s2c_13775_0,v2,2,1,Same text-left / image-right layout,1,2026-12-06T17:35:58
 s2c_13880_0,v1,1,1,"Title, tab row, small X thumbnail left of big image, paragraphs, divider, footer: all match",1,2026-11-24T16:30:35
 s2c_13880_0,v1,2,1,Same sections and positions as the sketch,,
+s2c_13880_0,v2,1,1,"Heading, nav row, small icon left beside a big image, text below: matches",1,2026-12-06T17:34:54
+s2c_13880_0,v2,2,1,"Same heading, tabs, icon + image row and text",,
 s2c_13945_0,v1,1,1,"Centred logo image, title, 4 stacked wide buttons, footer text: matches",,
 s2c_13945_0,v1,2,1,Same centred stack as the sketch,,
+s2c_13945_0,v2,1,1,"Icon at top, four stacked buttons, short text: matches",1,2026-12-06T17:35:24
+s2c_13945_0,v2,2,1,Same centred icon and stacked buttons,1,2026-12-06T17:37:23
 s2c_14255_0,v1,1,1,"Small title, framed form with text, 2 inputs, table and button, then 3 list items with icons, footer: matches",,
 s2c_14255_0,v1,2,1,Same layout as the sketch,,
+s2c_14255_0,v2,1,1,"Card with heading, text, two boxes, table and button, then a list of 3 items with icons: matches",,
+s2c_14255_0,v2,2,1,Same card + icon list layout,,
 s2c_14378_0,v1,1,1,"Logo left with grid of buttons right, boxed bullet list left with text sections right, text with image, footer links: matches",,
 s2c_14378_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:30:19
+s2c_14378_0,v2,1,1,"Logo and nav rows, left list box beside main text, text-left/image-right section, footer: matches",,
+s2c_14378_0,v2,2,1,Same sections in the same order,,
 s2c_14697_0,v1,1,1,"Header with nav, big image, heading and text, 2 framed cards with image and buttons, call-to-action, 3-column footer: matches",,
 s2c_14697_0,v1,2,1,Same sections and order as the sketch,,
+s2c_14697_0,v2,1,1,"Nav, big image, heading and text, two image-and-text cards with buttons, signup, 3-column footer: matches",,
+s2c_14697_0,v2,2,1,Same sections in the same order,1,2026-12-06T17:36:02
 s2c_14697_1,v1,1,1,"Centred title and nav, hero image, heading, 2 article cards, text, heading with filters, 3-column footer box: matches",,
 s2c_14697_1,v1,2,1,Same layout as the sketch,1,2026-11-24T16:58:52
+s2c_14697_1,v2,1,1,"Title and nav, big image, text, two image cards, text with buttons, 3-column footer: matches",,
+s2c_14697_1,v2,2,1,Same sections in the same order,,
 s2c_14781_0,v1,1,1,"Centred title, bar, box with heading, image and text, footer text: matches",,
 s2c_14781_0,v1,2,1,Same layout as the sketch,,
+s2c_14781_0,v2,1,1,"Heading, bar, card with small image and text, short text below: matches",,
+s2c_14781_0,v2,2,1,"Same heading, bar and image card",,
 s2c_14781_1,v1,1,1,"Centred title, bar, box with heading, image and text, footer text: matches",,
 s2c_14781_1,v1,2,1,Same layout as the sketch,,
+s2c_14781_1,v2,1,1,"Heading, bar, card with image and text, short text below: matches",,
+s2c_14781_1,v2,2,1,Same layout as round 1,,
 s2c_14881_0,v1,1,1,"Heading, subheading with line, text, boxed text, text, line with 3 buttons on the right: matches",,
 s2c_14881_0,v1,2,1,Same layout as the sketch,,
+s2c_14881_0,v2,1,1,"Heading, text, highlighted box, more text, 3 small buttons at the bottom right: matches",,
+s2c_14881_0,v2,2,1,Same single-column layout ending with 3 buttons,,
 s2c_1493_0,v1,1,1,"Left sidebar, chart with two curves, divider, 3 boxes in a row match; small title row added is minor",1,2026-11-24T16:29:16
 s2c_1493_0,v1,2,1,"Literal copy of the sketch (sidebar line, two curves, divider, 3 boxes); wireframe look does not matter",,
+s2c_1493_0,v2,1,1,"Left sidebar line, heading, text and 3 buttons in the main area: matches",1,2026-12-06T17:35:40
+s2c_1493_0,v2,2,1,"Same sidebar + heading, text and 3 buttons",,
 s2c_1493_1,v1,1,1,"Left sidebar line, text, heading, row of 3 boxes: matches",,
 s2c_1493_1,v1,2,1,Same layout as the sketch,,
+s2c_1493_1,v2,1,1,"Left sidebar, heading, text and a row of 3 buttons: matches",,
+s2c_1493_1,v2,2,1,Same sidebar + main layout,,
 s2c_1493_2,v1,1,1,"Left sidebar, headings and text, row of 3 chart boxes: matches",,
 s2c_1493_2,v1,2,1,Same layout as the sketch,,
+s2c_1493_2,v2,1,0,"Sketch has a left sidebar (vertical line); page has no sidebar, only the text and 3 boxes",0,2026-12-06T17:38:07
+s2c_1493_2,v2,2,0,Same as round 1: the left sidebar is missing,0,2026-12-06T17:38:40
 s2c_14951_0,v1,1,1,"Title with banner and nav, left text list, main column with heading, big image, smaller image and text: matches",,
 s2c_14951_0,v1,2,1,Same layout as the sketch,,
+s2c_14951_0,v2,1,1,"Top banner, small left list beside an image, second image, text below: matches",1,2026-12-06T17:34:20
+s2c_14951_0,v2,2,1,"Same banner, list + image, second image and text",,
 s2c_1519_0,v1,1,1,"Big image with links in its top-right corner, divider, text below: matches",,
 s2c_1519_0,v1,2,1,Same layout as the sketch,,
+s2c_1519_0,v2,1,1,"Big image with nav links on top, text below: matches",,
 s2c_1519_1,v1,1,1,"Blue hero with nav top right, box with text below, footer links: matches",,
 s2c_1519_1,v1,2,1,Same layout as the sketch,,
+s2c_1519_1,v2,1,1,"Blue hero with nav at top right, text box below, footer links: matches",,
 s2c_15265_0,v1,1,1,"Nav, title band, 5 heading-and-text sections, footer: matches",,
 s2c_15265_0,v1,2,1,Same layout as the sketch,,
+s2c_15265_0,v2,1,1,"Nav, heading, long text with sub-headings, footer: matches",1,2026-12-06T17:34:33
+s2c_15265_0,v2,2,1,Same single-column article layout,,
 s2c_15385_0,v1,1,1,"Header with logo image, big image left with small items right, text, row of 4 tiles, multi-column footer: matches",,
 s2c_15385_0,v1,2,1,Same layout as the sketch,,
+s2c_15385_0,v2,1,1,"Nav, image left with icon list right, buttons and inputs, row of 4 image cards, multi-column footer: matches",,
+s2c_15385_0,v2,2,1,Same sections in the same order,,
 s2c_15659_0,v1,1,1,"Title, nav row, left text column, right heading, text and framed table, footer: matches",,
 s2c_15659_0,v1,2,0,Page is broken: raw JavaScript code is shown as text and the table did not render,0,2026-11-24T16:29:06
+s2c_15659_0,v2,1,1,"Logo and nav, left list sidebar, heading, text and a table: matches",,
+s2c_15659_0,v2,2,1,Same sidebar + text + table layout,,
 s2c_15659_1,v1,1,1,"Title with line, left list column, right tabs, text and framed table, footer: matches",,
 s2c_15659_1,v1,2,1,Same layout as the sketch,,
+s2c_15659_1,v2,1,1,"Header nav, left sidebar, main text and table: matches",1,2026-12-06T17:34:09
+s2c_15659_1,v2,2,1,Same sidebar + main table layout,,
 s2c_1565_0,v1,1,1,"Boxed nav with search, title, line, text, small two-column lists, heading, text, link row, text: matches",,
 s2c_1565_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:28:18
+s2c_1565_0,v2,1,1,"Nav bar, heading, text, two short text columns, more text, footer: matches",,
+s2c_1565_0,v2,2,1,Same sections in the same order,1,2026-12-06T17:37:42
 s2c_1565_1,v1,1,1,"Nav bar with search, title, paragraphs with headings, link row, footer text: matches",,
 s2c_1565_1,v1,2,1,Same layout as the sketch,,
+s2c_1565_1,v2,1,1,"Nav with buttons right, heading, text blocks with sub-headings, footer link row: matches",1,2026-12-06T17:36:00
+s2c_1565_1,v2,2,1,Same sections in the same order,1,2026-12-06T17:34:35
 s2c_15915_0,v1,1,0,Title and text are drawn centred but placed left-aligned inside a card,0,2026-11-24T16:59:14
 s2c_15915_0,v1,2,0,Same as round 1: centred title and text became left-aligned,,
+s2c_15915_0,v2,1,1,"Nav left, image top, centred heading and text: matches",1,2026-12-06T17:37:21
+s2c_15915_0,v2,2,1,Same layout,,
 s2c_15915_1,v1,1,1,"Nav left, centred image, title, text and button, circle on the right: matches",,
 s2c_15915_1,v1,2,1,Same layout as the sketch,,
+s2c_15915_1,v2,1,1,"Nav, image top, heading, text, small button centred, circle bottom right: matches",,
+s2c_15915_1,v2,2,1,Same layout,,
 s2c_15915_2,v1,1,1,"Nav with small image, centred title and text, small image at the bottom: matches; small image sits far right",,
 s2c_15915_2,v1,2,1,Same layout as round 1,,
+s2c_15915_2,v2,1,1,"Nav, small image top, centred heading, text, small element at the bottom: matches",,
+s2c_15915_2,v2,2,1,Same layout with the small bottom box,,
 s2c_16499_0,v1,1,1,"Nav with centred button, text band, heading, 2 image cards with text and button, footer: matches",,
 s2c_16499_0,v1,2,1,Same layout as the sketch,,
+s2c_16499_0,v2,1,1,"Nav, centred hero with small box, band, section heading, two image cards with buttons, footer: matches",,
+s2c_16499_0,v2,2,1,Same sections in the same order,,
 s2c_16499_1,v1,1,1,"Logo and links, centred button, headline band, heading with 2 image cards, footer: matches",,
 s2c_16499_1,v1,2,1,Same layout as the sketch,,
+s2c_16499_1,v2,1,1,"Nav, centred hero, section heading, two image cards with buttons, footer: matches",1,2026-12-06T17:35:52
+s2c_16499_1,v2,2,1,Same sections in the same order,,
 s2c_16526_0,v1,1,1,"Nav bar with icon, text left, image, card and image on the right, row of boxes, footer icons: matches",,
 s2c_16526_0,v1,2,1,Same layout as the sketch,,
+s2c_16526_0,v2,1,1,"Text column left with images stacked right, row of tab boxes, footer with icons: matches",,
+s2c_16526_0,v2,2,1,"Same two-column layout, tabs row and footer",,
 s2c_16876_0,v1,1,1,"Title, framed list of 5 rows with inputs, tabbed box, bottom box with image: matches",,
 s2c_16876_0,v1,2,1,Same layout as the sketch,,
+s2c_16876_0,v2,1,1,"Centred title, framed list of rows with input + button, tabs, text box, image box at the bottom: matches",,
+s2c_16876_0,v2,2,1,"Same list, tabs, text and bottom image",,
 s2c_17009_0,v1,1,1,"Header with logo, nav and buttons, hero box, 3 cards with images, text, input with button, 3-column footer: matches",1,2026-11-24T16:29:49
 s2c_17009_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:29:02
+s2c_17009_0,v2,1,1,"Nav, hero box, row of 3 cards, long text, button row, footer columns: matches",1,2026-12-06T17:35:57
+s2c_17009_0,v2,2,1,Same sections in the same order,,
 s2c_17142_0,v1,1,1,"Title with search, nav bar, text with image card right, text with image, more text, footer: matches; second image sits further right",,
 s2c_17142_0,v1,2,1,Same layout as round 1,,
+s2c_17142_0,v2,1,1,"Header with search box, nav bar, text with images on the right, long article text: matches",1,2026-12-06T17:34:08
+s2c_17142_0,v2,2,1,Same layout,1,2026-12-06T17:35:54
 s2c_171_0,v1,1,1,"Header with logo and links, search bar, title with avatar, box, 5 framed sections, footer with icons: matches",,
 s2c_171_0,v1,2,1,Same layout as the sketch,,
+s2c_171_0,v2,1,1,"Nav, banner bar, small author items, stacked text boxes, small centred footer: matches",,
+s2c_171_0,v2,2,1,Same stacked boxes and footer,,
 s2c_1942_0,v1,1,1,"Text sections, divider, heading with 3 images and captions, divider, text with image below: matches",,
 s2c_1942_0,v1,2,1,Same sections; last image wider than drawn,,
+s2c_1942_0,v2,1,1,"Nav, long text, row of 3 images, text, image bottom left: matches",,
 s2c_2303_0,v1,1,1,"Logo with nav, search bar, text, list of 8 icon-and-text rows: matches",1,2026-11-24T16:30:11
 s2c_2303_0,v1,2,1,Same layout as the sketch,,
+s2c_2303_0,v2,1,1,"Nav, heading, vertical list of items each with an icon and text: matches",,
+s2c_2303_0,v2,2,1,Same list layout,,
 s2c_2303_1,v1,1,1,"Logo with nav, title bar, heading with icon, featured box, list of framed rows with icons: matches",,
 s2c_2303_1,v1,2,1,Same layout as the sketch,,
+s2c_2303_1,v2,1,1,"Nav, top box, list of rows each with an icon: matches",,
+s2c_2303_1,v2,2,1,Same layout,1,2026-12-06T17:35:33
 s2c_2310_0,v1,1,1,"Top links, framed page with nav bar, hero image, heading-and-text sections, footer with circle: matches",1,2026-11-24T16:30:38
 s2c_2310_0,v1,2,1,Same layout as the sketch,,
+s2c_2310_0,v2,1,1,"Nav, big image, text below: matches",,
+s2c_2310_0,v2,2,1,Same layout,,
 s2c_2387_0,v1,1,1,"Nav links right, heading, divider, 3 images with captions and a circle button, second heading with 3 images, footer: matches",,
 s2c_2387_0,v1,2,1,Same layout as the sketch,,
+s2c_2387_0,v2,1,1,"Nav right, heading, 3 images, small circle, heading, 3 images, circle, footer: matches",,
+s2c_2387_0,v2,2,1,Same sections in the same order,,
 s2c_2504_0,v1,1,1,"Big image, centred text, grid of images 4 per row, buttons and footer text: matches",1,2026-11-24T16:28:42
 s2c_2504_0,v1,2,1,Same layout as the sketch,,
+s2c_2504_0,v2,1,1,"Big image banner, text, grid of 4 columns x 6 rows of images, small buttons: matches",1,2026-12-06T17:35:35
+s2c_2504_0,v2,2,1,"Same banner, 4-column grid and buttons",,
 s2c_2818_0,v1,1,1,"Logo, left search box with options, right list of 4 items with image and text separated by lines, footer: matches",,
 s2c_2818_0,v1,2,1,Same layout as the sketch,,
+s2c_2818_0,v2,1,1,"Left sidebar with input, button and checkboxes, list of image + text items on the right: matches",,
+s2c_2818_0,v2,2,1,Same sidebar + list layout,,
 s2c_2818_1,v1,1,1,"Logo, left search and options, right list of 4 items with image and text, footer: matches",,
 s2c_2818_1,v1,2,1,Same layout as the sketch,,
+s2c_2818_1,v2,1,1,"Left filter sidebar, list of image + text items on the right: matches",,
+s2c_2818_1,v2,2,1,Same sidebar + list layout,,
 s2c_2830_0,v1,1,1,"Framed page: image, text, 5 tabs, big image, heading, text, button, footer links: matches",,
 s2c_2830_0,v1,2,1,Same layout as the sketch,,
+s2c_2830_0,v2,1,1,"Top image, row of nav buttons, big image, text, button, footer: matches",,
+s2c_2830_0,v2,2,1,Same sections in the same order,,
 s2c_2997_0,v1,1,1,"Dark header with blue media block and text right, teal label, bar, buttons, text, dark footer: matches",,
 s2c_2997_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:28:25
+s2c_2997_0,v2,1,1,"Dark header with screen image left and text right, coloured bars, buttons, text, dark footer: matches",,
+s2c_2997_0,v2,2,1,Same sections in the same order,,
 s2c_3107_0,v1,1,1,"Title with image, label row with line, list of 11 rows with circles: matches",1,2026-11-24T16:29:48
 s2c_3107_0,v1,2,1,Same layout as the sketch,,
+s2c_3107_0,v2,1,1,"Title left with image right, then a list of rows each with a circle icon: matches",,
+s2c_3107_0,v2,2,1,Same layout,,
 s2c_3110_0,v1,1,0,Centre column is missing the drawn big image with its grid of small icon tiles,,
 s2c_3110_0,v1,2,0,Same as round 1: the image and icon-tile grid in the middle are missing,,
+s2c_3110_0,v2,1,1,"Three columns: left sidebar, main content with grids and boxes, right column of images; list at the bottom: matches",,
+s2c_3110_0,v2,2,1,Same three-column layout,,
 s2c_3380_0,v1,1,1,"Nav with search, heading, 2 circles, text, subheading, text, 3x3 circle grid, footer: matches",,
 s2c_3380_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:29:30
+s2c_3380_0,v2,1,1,"Nav, two small circles, long text, 3x3 grid of small circles: matches",,
+s2c_3380_0,v2,2,1,Same layout,,
 s2c_340_0,v1,1,1,"Button top right, centred title and text, input with button, text, 3 buttons, footer text: matches",,
 s2c_340_0,v1,2,1,Same layout as the sketch,,
+s2c_340_0,v2,1,1,"Button top right, centred heading and text, input with button, row of 3 small boxes, footer: matches",,
+s2c_340_0,v2,2,1,Same layout,1,2026-12-06T17:35:34
 s2c_340_1,v1,1,1,"Centred title and text, subheading, input with button, line, heading, link row, footer: matches",,
 s2c_340_1,v1,2,1,Same layout as the sketch,,
+s2c_340_1,v2,1,1,"Centred heading, text, input with button, divider, row of items, footer: matches",,
+s2c_340_1,v2,2,1,Same layout,1,2026-12-06T17:35:45
 s2c_340_2,v1,1,1,"Dark button top right, centred title and text, input with dark button, text, 3 buttons, footer: matches",,
 s2c_340_2,v1,2,1,Same layout as the sketch,,
+s2c_340_2,v2,1,1,"Button top right, centred heading and text, input with button, row of 3 small boxes, footer: matches",1,2026-12-06T17:37:17
+s2c_340_2,v2,2,1,Same layout,,
 s2c_3417_0,v1,1,1,"Top banner, left list, right small banner, text, box, text, footer: matches",,
 s2c_3417_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:28:47
+s2c_3417_0,v2,1,1,"Wide banner, left list with box and text on the right, boxed text, footer text: matches",,
+s2c_3417_0,v2,2,1,Same layout,,
 s2c_36_0,v1,1,1,"Framed top image, main column of 4 stacked images with text, right sidebar, footer button row: matches",,
 s2c_36_0,v1,2,1,Same layout as the sketch,,
+s2c_36_0,v2,1,1,"Banner image, main column of stacked image items with a right sidebar, footer button row: matches",1,2026-12-06T17:35:18
+s2c_36_0,v2,2,1,"Same banner, main column + sidebar and footer",,
 s2c_3769_0,v1,1,1,"Nav, title box, 2-column grid of 11 inputs with right sidebar, text sections, footer: matches",1,2026-11-24T16:30:08
 s2c_3769_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:30:37
+s2c_3769_0,v2,1,1,"Nav, heading, two-column grid of boxes with a box on the right, text with a right column, footer: matches",1,2026-12-06T17:33:30
+s2c_3769_0,v2,2,1,Same layout,1,2026-12-06T17:33:27
 s2c_391_0,v1,1,1,"Logo and links, title, wide search box, divider, centred heading and text, small image with 3 dots: matches",,
 s2c_391_0,v1,2,1,Same layout as the sketch,,
+s2c_391_0,v2,1,1,"Nav, heading, wide input, centred text, small image, row of small buttons: matches",,
+s2c_391_0,v2,2,1,Same layout,,
 s2c_395_0,v1,1,1,"Nav bar, box with centred heading and text, 2 boxes side by side: matches",1,2026-11-24T16:28:20
 s2c_395_0,v1,2,1,Same layout as the sketch,,
+s2c_395_0,v2,1,1,"Nav, one wide box, two boxes side by side: matches",,
+s2c_395_0,v2,2,1,Same layout,,
 s2c_4176_0,v1,1,0,"Centred title and centred buttons are placed left, and the text drawn below the image sits beside it",0,2026-11-24T16:59:47
 s2c_4176_0,v1,2,0,"Same issues: title and buttons moved left, closing text placed to the right of the image",0,2026-11-24T16:59:31
+s2c_4176_0,v2,1,0,Image drawn small on the left became a wide centred image; left-aligned content squeezed into a narrow centred card,1,2026-12-06T17:39:07
+s2c_4176_0,v2,2,0,Same problem: small left image is a wide centred image in a narrow centred card,1,2026-12-06T17:38:29
 s2c_4202_0,v1,1,1,"Framed box with banner, column of 5 icons, text blocks separated by lines, footer text: matches",,
 s2c_4202_0,v1,2,1,Same layout as the sketch,,
+s2c_4202_0,v2,1,1,"Framed box with a banner on top, column of icons on the left, text on the right: matches",1,2026-12-06T17:34:52
+s2c_4202_0,v2,2,1,Same layout,,
 s2c_4202_1,v1,1,1,"Framed box with banner, icon column, 2 text sections, footer row: matches",,
 s2c_4202_1,v1,2,1,Same layout as the sketch,,
+s2c_4202_1,v2,1,1,"Framed box with a banner, left column of icons, text: matches",,
+s2c_4202_1,v2,2,1,Same layout,,
 s2c_4202_2,v1,1,1,"Wide banner, column of 5 icons with text, long paragraph with lines: matches",,
 s2c_4202_2,v1,2,1,Same layout as the sketch,,
+s2c_4202_2,v2,1,1,"Wide banner, left column of icons with text rows: matches",,
+s2c_4202_2,v2,2,1,Same layout,,
 s2c_4272_0,v1,1,1,"Nav, hero image, heading, list of 4 items with checkboxes, dots, footer links: matches",,
 s2c_4272_0,v1,2,1,Same layout as the sketch,,
+s2c_4272_0,v2,1,1,"Framed page: banner image, list of rows with icons, footer: matches",,
+s2c_4272_0,v2,2,1,Same layout,,
 s2c_4408_0,v1,1,1,"Header with search box, nav, left sidebar with boxes and images, main heading and text, footer: matches",,
 s2c_4408_0,v1,2,1,Same layout as the sketch,,
+s2c_4408_0,v2,1,1,"Header with search top right, left sidebar with boxes and images, main text column: matches",,
+s2c_4408_0,v2,2,1,Same layout,,
 s2c_4408_1,v1,1,1,"Header with box on the right, left column of boxes and images, main text, right list panel, footer with circles: matches",1,2026-11-24T16:29:27
 s2c_4408_1,v1,2,1,Same layout as the sketch,,
+s2c_4408_1,v2,1,1,"Header with search, left sidebar with images, main text, right sidebar column, footer with icons: matches",,
+s2c_4408_1,v2,2,1,Same three-column layout,,
 s2c_4512_0,v1,1,0,"Three images are drawn stacked in one column, but the 2nd and 3rd are placed side by side",0,2026-11-24T16:58:59
 s2c_4512_0,v1,2,1,"Heading and text, 3 stacked images, input, list of boxes, footer text: matches",,
+s2c_4512_0,v2,1,1,"Narrow centred column: heading, 3 stacked images, then stacked boxes: matches",1,2026-12-06T17:33:58
+s2c_4512_0,v2,2,1,Same layout,1,2026-12-06T17:37:46
 s2c_4512_1,v1,1,1,"Single column: header box, 3 stacked images, text box, small box, detail card with strip, footer: matches",1,2026-11-24T16:28:09
 s2c_4512_1,v1,2,1,Same stacked sections in the same order as the sketch,,
+s2c_4512_1,v2,1,1,"Header, 3 stacked images, then stacked text boxes, footer: matches",1,2026-12-06T17:34:04
+s2c_4512_1,v2,2,1,Same stacked layout,,
 s2c_4630_0,v1,1,1,"Nav, left widget box with input and button, right heading with big box, 3 list boxes, footer: matches",,
 s2c_4630_0,v1,2,1,Same layout as the sketch,,
+s2c_4630_0,v2,1,1,"Nav, left box with input and button, main column with heading, big box and stacked tables: matches",,
+s2c_4630_0,v2,2,1,Same layout,,
 s2c_4630_1,v1,1,1,"Nav with search, widget box left of title and text, heading with text, 3 two-column boxes, footer: matches",,
 s2c_4630_1,v1,2,1,Same layout as the sketch,,
+s2c_4630_1,v2,1,1,"Nav, left box with input, heading on the right, text, three stacked boxes, footer: matches",,
+s2c_4630_1,v2,2,1,Same layout,,
 s2c_4630_2,v1,1,1,"Nav, search widget with text, heading and text, 3 two-column boxes, footer: matches",,
 s2c_4630_2,v1,2,1,Same layout as the sketch,,
+s2c_4630_2,v2,1,1,"Nav, search box left with heading right, text, three two-column boxes, footer: matches",,
+s2c_4630_2,v2,2,1,Same layout,,
 s2c_4677_0,v1,1,1,"Title with link top right, left list, heading with big image, caption, small text items: matches",,
 s2c_4677_0,v1,2,1,Same layout as the sketch,,
+s2c_4677_0,v2,1,0,Small link column drawn beside the image is stacked above the article instead; side-by-side layout lost,1,2026-12-06T17:38:33
+s2c_4677_0,v2,2,0,"Same: the left link column is stacked on top, not beside the image",1,2026-12-06T17:39:01
 s2c_4848_0,v1,1,1,"Small left menu box, main column of checklist box, text box, chart box, table and notes, footer: matches",,
 s2c_4848_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:28:30
+s2c_4848_0,v2,1,1,"Small left sidebar, main column of boxes: icon grid, text, empty box, table, text, footer: matches",,
+s2c_4848_0,v2,2,1,Same layout,,
 s2c_5107_0,v1,1,1,"Logo and nav, heading with text and right sidebar box, card with button, image with text and 3 circles, footer: matches",1,2026-11-24T16:58:02
 s2c_5107_0,v1,2,1,Same layout as the sketch,,
+s2c_5107_0,v2,1,1,"Nav, text with right sidebar box, highlighted box, then image + box + 3 circles row, footer: matches",1,2026-12-06T17:35:46
+s2c_5107_0,v2,2,1,Same layout,1,2026-12-06T17:35:53
 s2c_5177_0,v1,1,1,"Logo image with nav, left text and captioned image, right input box and paragraphs, footer bar: matches",,
 s2c_5177_0,v1,2,1,Same layout as the sketch,,
+s2c_5177_0,v2,1,1,"Left column with images and text, long text on the right, footer: matches",,
+s2c_5177_0,v2,2,1,Same two-column layout,,
 s2c_5201_0,v1,1,1,"Header text, line, text, 4x3 image grid, wide banner: matches",1,2026-11-24T16:29:46
 s2c_5201_0,v1,2,1,Same layout as the sketch,,
+s2c_5201_0,v2,1,1,"Nav, heading text, 4x3 image grid, wide box at the bottom: matches",,
+s2c_5201_0,v2,2,1,Same grid and bottom box,1,2026-12-06T17:34:18
 s2c_5201_1,v1,1,1,"Title, line, text, 4x3 image grid, wide banner: matches",,
 s2c_5201_1,v1,2,1,Same layout as the sketch,,
+s2c_5201_1,v2,1,1,"Nav, heading text, 4x3 image grid, wide box at the bottom: matches",,
+s2c_5201_1,v2,2,1,Same layout,1,2026-12-06T17:35:37
 s2c_5533_0,v1,1,1,"Header, image with text, search row, 3 list rows with image and text, checklist on the right, links, footer: matches",,
 s2c_5533_0,v1,2,1,Same layout as the sketch,,
+s2c_5533_0,v2,1,1,"Nav, image left with text right, search bar, list of image + text items with right sidebar, pagination, footer: matches",,
+s2c_5533_0,v2,2,1,Same layout,,
 s2c_5799_0,v1,1,1,"Left column of 8 buttons, big image, text-image-text row, text sections, bottom bar: matches",1,2026-11-24T16:30:23
 s2c_5799_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:58:37
+s2c_5799_0,v2,1,1,"Left menu column beside a big image, then text | image | text row, long text, box at the bottom: matches",,
+s2c_5799_0,v2,2,1,Same layout,,
 s2c_6018_0,v1,1,0,Top items drawn on the right are spread from the left; rest of the layout matches,,
 s2c_6018_0,v1,2,0,Same as round 1: the top-right items moved to the left,1,2026-11-24T16:59:53
+s2c_6018_0,v2,1,1,"Nav with a circle in the middle, bars, long text on the left with a right sidebar of boxes and an image, footer: matches",,
+s2c_6018_0,v2,2,1,Same layout,1,2026-12-06T17:33:39
 s2c_6315_0,v1,1,0,Content is drawn in the left half but placed in the middle of the page,,
 s2c_6315_0,v1,2,1,"Header with buttons, centred nav row, left-aligned text with 2 boxed items: matches",,
+s2c_6315_0,v2,1,1,"Nav with a box, row of 4 small boxes, text, then centred boxes with text: matches",,
+s2c_6315_0,v2,2,1,Same sections in the same order,1,2026-12-06T17:38:00
 s2c_6440_0,v1,1,1,"Button top right, title, line, heading, input with button, 3 buttons, text with button: matches",,
 s2c_6440_0,v1,2,1,Same layout as the sketch,,
+s2c_6440_0,v2,1,1,"Button top right, centred heading and text, input with button, row of 3 small boxes, footer: matches",,
+s2c_6440_0,v2,2,1,Same layout,,
 s2c_6440_1,v1,1,1,"Button top right, centred title, text, 2 boxes, text, 3 boxes, footer line: matches",,
 s2c_6440_1,v1,2,1,Same layout as the sketch,,
+s2c_6440_1,v2,1,1,"Button top right, centred heading and text, two boxes side by side, row of 3 small boxes, footer: matches",,
+s2c_6440_1,v2,2,1,Same layout,1,2026-12-06T17:37:18
 s2c_6440_2,v1,1,1,"Button top right, centred title and text, input with button, text, 3 circles, footer: matches; small nav row added",,
 s2c_6440_2,v1,2,1,Same layout as round 1,,
+s2c_6440_2,v2,1,1,"Button top right, centred heading and text, input with button, 3 circles, footer: matches",,
+s2c_6440_2,v2,2,1,Same layout,,
 s2c_689_0,v1,1,1,"Nav, framed area with left list of 6 rows and right text sections, text below: matches",1,2026-11-24T16:30:45
 s2c_689_0,v1,2,1,Same layout as the sketch,,
+s2c_689_0,v2,1,1,"Nav, left sidebar of rows, text on the right, footer: matches",,
+s2c_689_0,v2,2,1,Same layout,,
 s2c_689_1,v1,1,1,"Top nav, heading, left list of 10 rows, right column with two text sections, footer: matches",,
 s2c_689_1,v1,2,1,Same two-column layout with list left and text right,,
+s2c_689_1,v2,1,1,"Nav, left list of rows, text blocks on the right, footer: matches",,
+s2c_689_1,v2,2,1,Same layout,,
 s2c_6941_0,v1,1,1,"Logo with nav, search bar, centred title and text, 4 stacked images with captions, footer: matches",,
 s2c_6941_0,v1,2,1,Same layout as the sketch,,
+s2c_6941_0,v2,1,1,"Nav, search box, heading, column of stacked images with text, footer: matches",,
+s2c_6941_0,v2,2,1,Same layout,,
 s2c_6969_0,v1,1,1,"Header with link, centred title and text, small list with image, text, second image, text list, footer: matches",,
 s2c_6969_0,v1,2,1,Same layout as the sketch,,
+s2c_6969_0,v2,1,1,"Nav, heading and text, small list on the left, two stacked images, text, footer: matches",,
+s2c_6969_0,v2,2,1,Same layout,,
 s2c_6969_1,v1,1,1,"Title with nav and line, heading text, left rule with 2 images, text, input box, footer: matches",,
 s2c_6969_1,v1,2,1,Same layout as the sketch,,
+s2c_6969_1,v2,1,0,Left sidebar of links is stacked above the images instead of beside them; sidebar column lost,0,2026-12-06T17:38:51
+s2c_6969_1,v2,2,1,"Heading, left sidebar of links beside stacked images, box at the bottom: matches",,
 s2c_6969_2,v1,1,1,"Header with search, centred title and text, small list with 2 stacked images and captions, text, footer: matches",,
 s2c_6969_2,v1,2,1,Same layout as the sketch,,
+s2c_6969_2,v2,1,1,"Nav, heading, text, small list on the left beside the images, two stacked images, text, footer: matches",,
+s2c_6969_2,v2,2,1,Same layout,1,2026-12-06T17:33:43
 s2c_6_0,v1,1,0,"Blocks drawn in the centre-left are pushed to the far right edge, so the layout no longer matches",,
 s2c_6_0,v1,2,0,Same as round 1: central text and boxes moved to the right edge,0,2026-11-24T16:59:29
+s2c_6_0,v2,1,1,"Logo box top left with heading right, text, stacked bars on the left with an image on the right, small bars at the bottom: matches",,
 s2c_6_1,v1,1,1,"Box with title line, text left with paragraph right, headings with short two-column lists, footer line: matches",,
 s2c_6_1,v1,2,1,Same layout as the sketch,,
+s2c_6_1,v2,1,1,"Logo, text left with long text right, heading, 2x2 items, heading, box, two-column info, footer: matches",,
+s2c_6_1,v2,2,1,Same layout,1,2026-12-06T17:37:40
 s2c_6_2,v1,1,1,"Logo with title, list left with paragraph right, heading with two-column items, heading with list, footer: matches",,
 s2c_6_2,v1,2,1,Same layout as the sketch,,
+s2c_6_2,v2,1,1,"Logo with heading, left list beside long text, heading, two-column items, text, footer: matches",,
+s2c_6_2,v2,2,1,Same layout,,
 s2c_721_0,v1,1,1,"Title, boxed nav with 4 buttons, text, big image, caption, line, text: matches",,
 s2c_721_0,v1,2,1,Same layout as the sketch,,
+s2c_721_0,v2,1,1,"Framed page: header, row of nav boxes, text, big image, text: matches",,
+s2c_721_0,v2,2,1,Same layout,,
 s2c_721_1,v1,1,1,"Title, nav bar, centred text, big image, closing text: matches",,
 s2c_721_1,v1,2,1,Same layout as the sketch,,
+s2c_721_1,v2,1,1,"Framed page: header, nav row, text, big image, text: matches",,
+s2c_721_1,v2,2,1,Same layout,,
 s2c_721_2,v1,1,1,"Title, nav bar with 4 items, heading and text, big image, caption, footer line: matches",,
 s2c_721_2,v1,2,1,Same layout as the sketch,,
+s2c_721_2,v2,1,1,"Heading, row of tabs, text, big image, text footer: matches",,
+s2c_721_2,v2,2,1,Same layout,1,2026-12-06T17:37:44
 s2c_7638_0,v1,1,1,"Small image top left, bold heading lines, paragraphs, small closing text: matches",,
 s2c_7638_0,v1,2,1,Same layout as the sketch (squiggles drawn as lines),,
+s2c_7638_0,v2,1,1,"Logo image top left, long text column, footer text: matches",,
+s2c_7638_0,v2,2,1,Same layout,,
 s2c_7713_0,v1,1,1,"Logo with title, search bar, list of 6 framed rows with title and text: matches",,
 s2c_7713_0,v1,2,1,Same layout as the sketch,,
+s2c_7713_0,v2,1,1,"Icon with heading, stacked list of row boxes: matches",,
+s2c_7713_0,v2,2,1,Same layout,,
 s2c_7713_1,v1,1,1,"Logo with title and line, list of 5 framed rows: matches",,
 s2c_7713_1,v1,2,1,Same layout as the sketch,,
+s2c_7713_1,v2,1,1,"Icon with heading, stacked list of row boxes: matches",,
+s2c_7713_1,v2,2,1,Same layout,,
 s2c_77_0,v1,1,1,"Title box, long row of small icons, text lines, footer box with circle, text and image: matches",,
 s2c_77_0,v1,2,1,Same layout as the sketch,,
+s2c_77_0,v2,1,1,"Header, row of many small icons, text, footer box with a button: matches",,
+s2c_77_0,v2,2,1,Same layout,,
 s2c_7853_0,v1,1,1,"Header with logo, search and nav, heading with side box, widget with text, text with image right, text sections, small cards, footer: matches",,
 s2c_7853_0,v1,2,1,Same layout as the sketch,,
+s2c_7853_0,v2,1,1,"Long page: nav with search, text, image on the right, long text, small images near the bottom, footer: matches",,
+s2c_7853_0,v2,2,0,Page stops after the first image section; the long text and the small image boxes in the lower half are missing,0,2026-12-06T17:39:13
 s2c_7955_0,v1,1,1,"Logo, nav band, centred box with two text columns, footer: matches",,
 s2c_7955_0,v1,2,1,Same layout as the sketch,,
+s2c_7955_0,v2,1,1,"Header, text, framed box with two columns of text, footer: matches",,
+s2c_7955_0,v2,2,1,Same layout,,
 s2c_8368_0,v1,1,1,"Nav, title, left text column with links, right column with headings, image and text, footer: matches",,
 s2c_8368_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:30:00
+s2c_8368_0,v2,1,1,"Nav, long text on the left with a right sidebar holding text and an image, footer: matches",,
+s2c_8368_0,v2,2,1,Same layout,,
 s2c_8368_1,v1,1,1,"Nav, big panel with text and 2 boxed items left, image with text right, 3 small buttons, footer: matches (text shown as grey bars)",1,2026-11-24T16:28:51
+s2c_8368_1,v2,1,1,"Nav, framed area with text and boxes on the left and an image on the right, footer: matches",,
+s2c_8368_1,v2,2,1,Same layout,1,2026-12-06T17:35:20
 s2c_8659_0,v1,1,1,"Header with icons, left sidebar with banner and image box, right banner and text, bottom bar, footer: matches",,
 s2c_8659_0,v1,2,1,Same layout; a few stray image lines cross the header but nothing is missing,,
+s2c_8659_0,v2,1,1,"Icons top right, box at the top, left column of images beside text, bars, footer: matches",,
+s2c_8659_0,v2,2,1,Same layout,,
 s2c_8819_0,v1,1,0,Inputs drawn right next to their labels are pushed to the far right edge,0,2026-11-24T16:59:44
 s2c_8819_0,v1,2,0,Same as round 1: inputs moved away from their labels to the right edge,,
+s2c_8819_0,v2,1,1,"Nav with boxes, text, input fields, divider, text, wide box, row of footer links: matches",,
+s2c_8819_0,v2,2,1,Same layout,,
 s2c_8819_1,v1,1,1,"Nav, title, text, line, heading with text, wide input box, row of buttons, footer: matches",,
 s2c_8819_1,v1,2,1,Same layout as the sketch,,
+s2c_8819_1,v2,1,1,"Nav, heading text, divider, text, wide box, row of footer columns: matches",1,2026-12-06T17:34:07
+s2c_8819_1,v2,2,1,Same layout,,
 s2c_8819_2,v1,1,1,"Header, title with tags, text with 2 small boxes on the right, divider, heading with two text columns: matches",1,2026-11-24T16:57:05
 s2c_8819_2,v1,2,1,Same layout as the sketch,,
+s2c_8819_2,v2,1,0,Adds a big image block on the right that the sketch doesn't have (sketch is text with two small boxes),0,2026-12-06T17:35:30
+s2c_8819_2,v2,2,0,Same added big image block beside the text,0,2026-12-06T17:33:18
 s2c_8915_0,v1,1,1,"Logo left and button right, 4 nav items, big hero image, 3 columns with text and button, footer with links and icons: matches",,
 s2c_8915_0,v1,2,1,Literal copy of the sketch with every element in place,,
+s2c_8915_0,v2,1,1,"Logo, button right, row of 4 nav boxes, big image, 3 columns with buttons, footer with circle and boxes: matches",,
+s2c_8915_0,v2,2,1,Same layout,,
 s2c_8915_1,v1,1,1,"Header box with logo, text and button, nav bar, hero image, 3 columns with text and buttons, footer: matches",1,2026-11-24T16:58:07
 s2c_8915_1,v1,2,1,Same layout; one image's X lines spill across the page but nothing is missing,,
+s2c_8915_1,v2,1,1,"Logo with nav, big image, 3 columns with buttons, footer: matches",,
+s2c_8915_1,v2,2,1,Same layout,,
 s2c_8915_2,v1,1,1,"Logo with text, nav row, hero image, 3 columns with text and buttons, footer: matches",,
 s2c_8915_2,v1,2,1,Same layout as the sketch,,
+s2c_8915_2,v2,1,1,"Logo with text, nav row, big image, 3 columns with buttons, footer: matches",,
 s2c_9031_0,v1,1,1,"Centred title and entries separated by lines, footer text: matches",,
 s2c_9031_0,v1,2,0,Entries drawn centred are left-aligned and squeezed into the top of the page,,
+s2c_9031_0,v2,1,0,"Sketch is just a column of text lines; page adds buttons, a 3-card feature row, a testimonial and pricing cards",0,2026-12-06T17:38:26
+s2c_9031_0,v2,2,0,"Same added feature cards, testimonial and pricing sections",0,2026-12-06T17:38:58
 s2c_9114_0,v1,1,1,"Nav boxes with right button, centred title, text, heading with two short columns, 4 buttons, text, footer: matches",,
 s2c_9114_0,v1,2,1,Same layout as the sketch,,
+s2c_9114_0,v2,1,1,"Nav boxes, heading, text, two-column items, row of 4 buttons, text, footer: matches",,
+s2c_9114_0,v2,2,1,Same layout,1,2026-12-06T17:35:00
 s2c_9198_0,v1,1,1,"Image at the left and a big box with text, small boxes and buttons: matches",,
 s2c_9198_0,v1,2,1,Same layout as the sketch,,
+s2c_9198_0,v2,1,1,"Image on the left, box on the right with text and small buttons: matches",1,2026-12-06T17:34:23
+s2c_9198_0,v2,2,1,Same layout,,
 s2c_940_0,v1,1,1,"Nav, heading and text, sidebar box on the right, circle icon, footer: matches",,
 s2c_940_0,v1,2,1,Same layout as the sketch,,
+s2c_940_0,v2,1,1,"Nav, text on the left with a small box on the right, footer: matches",,
+s2c_940_0,v2,2,1,Same layout,1,2026-12-06T17:34:12
 s2c_940_1,v1,1,1,"Nav, heading with text and inputs on the left, boxed text on the right, button, footer: matches",,
 s2c_940_1,v1,2,1,Same layout as the sketch,0,2026-11-24T16:58:18
+s2c_940_1,v2,1,1,"Nav, text on the left with a box on the right, footer: matches",,
+s2c_940_1,v2,2,1,Same layout,,
 s2c_9422_0,v1,1,1,"Logo, heading with text, 2 form boxes side by side, text, 4 text columns, footer links: matches",,
 s2c_9422_0,v1,2,1,Same layout as the sketch,,
+s2c_9422_0,v2,1,1,"Nav, heading text, two boxes side by side, text, 4 columns of links, footer: matches",,
+s2c_9422_0,v2,2,1,Same layout,,
 s2c_9567_0,v1,1,1,"Nav with search, left image and links, main headings, image, boxed note on the right, text, footer with images: matches",,
 s2c_9567_0,v1,2,1,Same layout as the sketch,,
+s2c_9567_0,v2,1,1,"Nav with search, left column with image and text, main column with text, image and box on the right, footer: matches",,
+s2c_9567_0,v2,2,1,Same layout,,
 s2c_9610_0,v1,1,0,Big empty area and centred text of the sketch are lost; everything is squeezed into top bars,0,2026-11-24T16:59:17
 s2c_9610_0,v1,2,0,"Same as round 1: page collapsed into top bars, drawn spacing and centre text lost",0,2026-11-24T16:29:37
+s2c_9610_0,v2,1,1,"Text with two small boxes on the right, divider, text with a box, footer with small buttons: matches",1,2026-12-06T17:37:27
+s2c_9610_0,v2,2,1,Same layout,,
 s2c_9656_0,v1,1,1,"Header with nav bar, heading, text, image left and tall image right, divider, 2 text columns, footer bar: matches",,
 s2c_9656_0,v1,2,1,Same layout as the sketch,,
+s2c_9656_0,v2,1,1,"Nav bars, text with image on the left and image on the right, divider, two text columns, footer: matches",1,2026-12-06T17:33:46
+s2c_9656_0,v2,2,1,Same layout,,
 s2c_9764_0,v1,1,1,"Title, nav with separators, heading and text, labels left of a framed panel, button, footer text: matches",,
 s2c_9764_0,v1,2,1,Same layout as the sketch,,
+s2c_9764_0,v2,1,1,"Heading and text, small labels on the left beside a box of stacked rows, button, footer: matches",,
+s2c_9764_0,v2,2,1,Same layout,1,2026-12-06T17:35:50
 s2c_988_0,v1,1,1,"Framed card with title, text separated by lines, 2 inputs, wide input, button: matches",,
 s2c_988_0,v1,2,1,Same layout as the sketch,,
+s2c_988_0,v2,1,1,"Centred framed card: heading, text, small input boxes and button: matches",,
+s2c_988_0,v2,2,1,Same layout,,
 s2c_988_1,v1,1,1,"Framed card with title, text between lines, 2 buttons, text, wide input: matches",1,2026-11-24T16:58:54
 s2c_988_1,v1,2,1,Same layout as the sketch,1,2026-11-24T16:58:44
+s2c_988_1,v2,1,1,"Centred framed card: heading, text, small input boxes and a wide field: matches",,
+s2c_988_1,v2,2,1,Same layout,,
 s2c_988_2,v1,1,1,"Framed card with title, lines, text, 2 inputs, wide input: matches; inputs laid out in a 2x2 grid",,
 s2c_988_2,v1,2,1,Same layout as round 1,,
+s2c_988_2,v2,1,1,"Centred card: heading, text, small buttons, input box: matches",,
+s2c_988_2,v2,2,1,Same layout,,
 s2c_9944_0,v1,1,1,"Header text, framed column with title, image, paragraphs, short lists, footer box: matches",,
 s2c_9944_0,v1,2,1,Same layout as the sketch,1,2026-11-24T16:27:55
+s2c_9944_0,v2,1,1,"Framed column: heading, image, long text and lists, footer box: matches",,
+s2c_9944_0,v2,2,1,Same layout,,
 s2c_9951_0,v1,1,1,"Text top left and right, framed image in the centre, text below left and right: matches",,
 s2c_9951_0,v1,2,1,Same layout as the sketch,,
+s2c_9951_0,v2,1,1,"Text at the top, framed wide image in the middle, text below: matches",,
+s2c_9951_0,v2,2,1,Same layout,1,2026-12-06T17:37:25
 s2c_9951_1,v1,1,0,Text drawn beside the image in two columns is stacked into one column above and below it,0,2026-11-24T16:59:07
 s2c_9951_1,v1,2,1,"Title left with text right, framed image, text below left and right: matches",,
+s2c_9951_1,v2,1,1,"Text column on the left, heading, framed image and text on the right: matches",1,2026-12-06T17:33:24
+s2c_9951_1,v2,2,1,Same layout,,
 s2c_9951_2,v1,1,1,"Title left with text right, framed image, text below left and right, inside a card: matches",,
+s2c_9951_2,v2,1,1,"Text column on the left, text with framed image on the right, text below: matches",,
+s2c_9951_2,v2,2,1,Same layout,,
