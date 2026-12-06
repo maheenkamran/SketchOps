@@ -1,7 +1,7 @@
 {
   "test/agent": {
-    "n": 56,
-    "pass_rate": 0.911
+    "n": 112,
+    "pass_rate": 0.929
   },
   "test/mismatch": {
     "n": 28,
@@ -12,8 +12,8 @@
     "pass_rate": 1.0
   },
   "train/agent": {
-    "n": 243,
-    "pass_rate": 0.955
+    "n": 484,
+    "pass_rate": 0.965
   },
   "train/mismatch": {
     "n": 123,
@@ -24,8 +24,8 @@
     "pass_rate": 1.0
   },
   "val/agent": {
-    "n": 44,
-    "pass_rate": 0.841
+    "n": 87,
+    "pass_rate": 0.874
   },
   "val/mismatch": {
     "n": 22,
@@ -35,8 +35,24 @@
     "n": 22,
     "pass_rate": 1.0
   },
+  "agent_v1": {
+    "n": 343,
+    "pass_rate": 0.933
+  },
+  "agent_v2": {
+    "n": 340,
+    "pass_rate": 0.962
+  },
   "render_labels": {
+    "n_checked": 145,
+    "agreement": 0.945
+  },
+  "render_labels_v1": {
     "n_checked": 63,
     "agreement": 0.952
+  },
+  "render_labels_v2": {
+    "n_checked": 82,
+    "agreement": 0.939
   }
 }

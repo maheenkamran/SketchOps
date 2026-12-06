@@ -52,12 +52,16 @@ stages:
     deps:
     - path: data/labels/render_labels.csv
       hash: md5
-      md5: 9e3aa32f6c23f849b4eaf6157c0df533
-      size: 30124
+      md5: 7c2dcc9060b3497e3356d3c33f381687
+      size: 59836
     - path: data/renders/renders.csv
       hash: md5
       md5: aea56eaf3d360f9c50043862a9c32f99
       size: 39596
+    - path: data/renders_v2/renders.csv
+      hash: md5
+      md5: 7facb09cd3a1c5e9bdba8e516911580c
+      size: 39143
     - path: data/split/webpages.csv
       hash: md5
       md5: bb6232faff2fd3dcb896e783a20c3593
@@ -68,8 +72,8 @@ stages:
       size: 29025
     - path: pipeline/make_pairs.py
       hash: md5
-      md5: 1949c9a945c5fb36b2615d2f19cae960
-      size: 4629
+      md5: 4e9ad0bb199e72613326f9c54a12ae8a
+      size: 6204
     params:
       params.yaml:
         pairs:
@@ -78,19 +82,19 @@ stages:
     outs:
     - path: data/pairs/pairs.csv
       hash: md5
-      md5: 96b21e42ad7fc271ef471f34f932b217
-      size: 103296
+      md5: 94e7dea252decba781ab8057aeaabe08
+      size: 155857
     - path: reports/pairs.json
       hash: md5
-      md5: 0d060fedf51a10a53cc4f76f728045fe
-      size: 615
+      md5: 4f0ce7691308fdffcb5e5b2c46b69c94
+      size: 879
   featurize:
     cmd: python -m pipeline.featurize
     deps:
     - path: data/pairs/pairs.csv
       hash: md5
-      md5: 96b21e42ad7fc271ef471f34f932b217
-      size: 103296
+      md5: 94e7dea252decba781ab8057aeaabe08
+      size: 155857
     - path: data/raw/sketch2code
       hash: md5
       md5: ac4b593bb355049726f9a7c90936bbf8.dir
@@ -101,6 +105,11 @@ stages:
       md5: 15f64c3936e0ea278a0571b73b9e713b.dir
       size: 16519988
       nfiles: 860
+    - path: data/renders_v2
+      hash: md5
+      md5: 3667aac88513008295047257137775b7.dir
+      size: 85881752
+      nfiles: 854
     - path: pipeline/featurize.py
       hash: md5
       md5: f07d55ea8c7f59f83ac1f9235469f452
@@ -118,19 +127,19 @@ stages:
     outs:
     - path: data/features/embeddings.npz
       hash: md5
-      md5: ac4e52cbb3a6fe162d522828126cb6e7
-      size: 2775297
+      md5: 20bb95e36e7f7f3f93a88e5f5172cd5d
+      size: 4202744
     - path: data/features/features.csv
       hash: md5
-      md5: 8738c32ea8dd726221168a7495ec8728
-      size: 184250
+      md5: 276bf7348a096d14c0f7b072a186c528
+      size: 276834
   baseline:
     cmd: python -m pipeline.baseline
     deps:
     - path: data/features/features.csv
       hash: md5
-      md5: 8738c32ea8dd726221168a7495ec8728
-      size: 184250
+      md5: 276bf7348a096d14c0f7b072a186c528
+      size: 276834
     - path: pipeline/baseline.py
       hash: md5
       md5: 4811472a49448721bdb49b74bc23b387
@@ -142,19 +151,19 @@ stages:
     outs:
     - path: reports/baseline.json
       hash: md5
-      md5: 3ee166952d0f90d7444e21d32852d1d1
-      size: 3033
+      md5: c5f852a30a8e84a31929c6068e70e2a7
+      size: 3031
   train:
     cmd: python -m pipeline.train
     deps:
     - path: data/features/embeddings.npz
       hash: md5
-      md5: ac4e52cbb3a6fe162d522828126cb6e7
-      size: 2775297
+      md5: 20bb95e36e7f7f3f93a88e5f5172cd5d
+      size: 4202744
     - path: data/features/features.csv
       hash: md5
-      md5: 8738c32ea8dd726221168a7495ec8728
-      size: 184250
+      md5: 276bf7348a096d14c0f7b072a186c528
+      size: 276834
     - path: pipeline/metrics.py
       hash: md5
       md5: 0036123d557f8818cbcd5181ce2ad648
@@ -185,33 +194,33 @@ stages:
     outs:
     - path: reports/train.json
       hash: md5
-      md5: b0c719ea345c789d40852b26f30546ff
-      size: 4065
+      md5: c8960c656f964b1477634a6b3f175011
+      size: 4069
   evaluate:
     cmd: python -m pipeline.evaluate
     deps:
     - path: data/features/embeddings.npz
       hash: md5
-      md5: ac4e52cbb3a6fe162d522828126cb6e7
-      size: 2775297
+      md5: 20bb95e36e7f7f3f93a88e5f5172cd5d
+      size: 4202744
     - path: data/features/features.csv
       hash: md5
-      md5: 8738c32ea8dd726221168a7495ec8728
-      size: 184250
+      md5: 276bf7348a096d14c0f7b072a186c528
+      size: 276834
     - path: pipeline/evaluate.py
       hash: md5
       md5: a392bc7db2dc15a94cf4107671a4eca3
       size: 6312
     - path: reports/baseline.json
       hash: md5
-      md5: 3ee166952d0f90d7444e21d32852d1d1
-      size: 3033
+      md5: c5f852a30a8e84a31929c6068e70e2a7
+      size: 3031
     - path: reports/train.json
       hash: md5
-      md5: b0c719ea345c789d40852b26f30546ff
-      size: 4065
+      md5: c8960c656f964b1477634a6b3f175011
+      size: 4069
     outs:
     - path: reports/evaluate.json
       hash: md5
-      md5: 97e516b6c7c14e45f7ce7a92227238b5
-      size: 694
+      md5: 55af650558e26f2387e61783376cc7aa
+      size: 697

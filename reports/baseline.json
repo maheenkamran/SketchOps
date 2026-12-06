@@ -2,31 +2,31 @@
   "siglip_fixed": {
     "threshold": 0.75,
     "test": {
-      "accuracy": 0.4107,
-      "balanced_accuracy": 0.5646,
+      "accuracy": 0.2917,
+      "balanced_accuracy": 0.529,
       "precision": 0.8824,
-      "recall": 0.1899,
-      "f1": 0.3125,
-      "n": 112.0,
-      "roc_auc": 0.6893
+      "recall": 0.1136,
+      "f1": 0.2013,
+      "n": 168.0,
+      "roc_auc": 0.527
     },
     "val": {
-      "accuracy": 0.4318,
-      "balanced_accuracy": 0.5675,
+      "accuracy": 0.3206,
+      "balanced_accuracy": 0.5359,
       "precision": 0.9091,
-      "recall": 0.1695,
-      "f1": 0.2857,
-      "n": 88.0,
-      "roc_auc": 0.7244
+      "recall": 0.102,
+      "f1": 0.1835,
+      "n": 131.0,
+      "roc_auc": 0.5915
     },
     "test/agent": {
-      "accuracy": 0.3214,
+      "accuracy": 0.1875,
       "balanced_accuracy": 0.4471,
       "precision": 0.8824,
-      "recall": 0.2941,
-      "f1": 0.4412,
-      "n": 56.0,
-      "roc_auc": 0.3529
+      "recall": 0.1442,
+      "f1": 0.2479,
+      "n": 112.0,
+      "roc_auc": 0.3768
     },
     "test/mismatch": {
       "accuracy": 1.0,
@@ -50,31 +50,31 @@
   "siglip_tuned": {
     "threshold": 0.736,
     "test": {
-      "accuracy": 0.5357,
-      "balanced_accuracy": 0.6356,
+      "accuracy": 0.375,
+      "balanced_accuracy": 0.5619,
       "precision": 0.8857,
-      "recall": 0.3924,
-      "f1": 0.5439,
-      "n": 112.0,
-      "roc_auc": 0.6766
+      "recall": 0.2348,
+      "f1": 0.3713,
+      "n": 168.0,
+      "roc_auc": 0.4472
     },
     "val": {
-      "accuracy": 0.6364,
-      "balanced_accuracy": 0.7113,
+      "accuracy": 0.458,
+      "balanced_accuracy": 0.6177,
       "precision": 0.9355,
-      "recall": 0.4915,
-      "f1": 0.6444,
-      "n": 88.0,
-      "roc_auc": 0.744
+      "recall": 0.2959,
+      "f1": 0.4496,
+      "n": 131.0,
+      "roc_auc": 0.5615
     },
     "test/agent": {
-      "accuracy": 0.5714,
-      "balanced_accuracy": 0.4039,
+      "accuracy": 0.3125,
+      "balanced_accuracy": 0.399,
       "precision": 0.8857,
-      "recall": 0.6078,
-      "f1": 0.7209,
-      "n": 56.0,
-      "roc_auc": 0.3529
+      "recall": 0.2981,
+      "f1": 0.446,
+      "n": 112.0,
+      "roc_auc": 0.3161
     },
     "test/mismatch": {
       "accuracy": 1.0,
@@ -96,33 +96,33 @@
     }
   },
   "ssim_tuned": {
-    "threshold": 0.3846,
+    "threshold": 0.3699,
     "test": {
-      "accuracy": 0.6696,
-      "balanced_accuracy": 0.5629,
-      "precision": 0.7386,
-      "recall": 0.8228,
-      "f1": 0.7784,
-      "n": 112.0,
-      "roc_auc": 0.59
+      "accuracy": 0.6905,
+      "balanced_accuracy": 0.5404,
+      "precision": 0.803,
+      "recall": 0.803,
+      "f1": 0.803,
+      "n": 168.0,
+      "roc_auc": 0.525
     },
     "val": {
-      "accuracy": 0.6591,
-      "balanced_accuracy": 0.5354,
-      "precision": 0.6883,
-      "recall": 0.8983,
-      "f1": 0.7794,
-      "n": 88.0,
-      "roc_auc": 0.4471
+      "accuracy": 0.7252,
+      "balanced_accuracy": 0.545,
+      "precision": 0.7672,
+      "recall": 0.9082,
+      "f1": 0.8318,
+      "n": 131.0,
+      "roc_auc": 0.4484
     },
     "test/agent": {
-      "accuracy": 0.8036,
-      "balanced_accuracy": 0.4412,
-      "precision": 0.9,
-      "recall": 0.8824,
-      "f1": 0.8911,
-      "n": 56.0,
-      "roc_auc": 0.2392
+      "accuracy": 0.7411,
+      "balanced_accuracy": 0.399,
+      "precision": 0.9121,
+      "recall": 0.7981,
+      "f1": 0.8513,
+      "n": 112.0,
+      "roc_auc": 0.1923
     },
     "test/mismatch": {
       "accuracy": 0.3571,
@@ -134,11 +134,11 @@
       "roc_auc": NaN
     },
     "test/reference": {
-      "accuracy": 0.7143,
-      "balanced_accuracy": 0.7143,
+      "accuracy": 0.8214,
+      "balanced_accuracy": 0.8214,
       "precision": 1.0,
-      "recall": 0.7143,
-      "f1": 0.8333,
+      "recall": 0.8214,
+      "f1": 0.902,
       "n": 28.0,
       "roc_auc": NaN
     }
