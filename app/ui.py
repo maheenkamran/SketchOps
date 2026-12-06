@@ -1,5 +1,6 @@
 # Streamlit front end.  Run: streamlit run app/ui.py
 import base64
+import json
 import os
 import time
 from pathlib import Path
@@ -43,14 +44,111 @@ st.set_page_config(page_title="SketchOps", page_icon="✏️", layout="wide")
 ss = st.session_state
 
 
+DEMO = Path(__file__).parent / "demo"  # a saved real build, replayed by the Demo button (no API calls, no credits)
+DEMO_SECS = 12  # how long the replayed build "runs" before the result appears
+
+
+class _Saved:
+    """Looks like a requests.Response, filled from a file in app/demo."""
+    def __init__(self, content=b"", status_code=200):
+        self.content, self.status_code = content, status_code
+        self.text = content.decode("utf-8", "replace")
+
+    def json(self):
+        import json
+        return json.loads(self.content)
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code}", response=self)
+
+
+def demo_job():
+    """The saved build as the API would report it right now: running for DEMO_SECS, then done."""
+    import json
+    j = json.loads((DEMO / "job.json").read_text())
+    elapsed = time.time() - ss.get("started", 0)
+    if elapsed >= DEMO_SECS:
+        return j
+    shown = j["attempts"][:int(elapsed / DEMO_SECS * (len(j["attempts"]) + 1))]  # attempts appear one by one
+    return dict(status="running", attempts=shown, scores=[a["score"] for a in shown], threshold=j["threshold"],
+                activity=f"Round {len(shown) + 1}: the AI is writing the page from your sketch" if not shown
+                else f"Round {shown[-1]['round']} scored {pct(shown[-1]['score'])}")
+
+
+def demo_get(path):
+    if path == "/builds/demo":
+        import json
+        return _Saved(json.dumps(demo_job()).encode())
+    if path.startswith("/builds/demo/rounds/"):
+        f = DEMO / f"round_{path.split('/')[4]}.png"
+        return _Saved(f.read_bytes()) if f.exists() else _Saved(status_code=404)
+    if path == "/builds/demo/qr":
+        return _Saved((DEMO / "qr.png").read_bytes())
+    if path == "/apps/demo":
+        return _Saved((DEMO / "page.html").read_bytes())
+    return None
+
+
 def api_get(path, **kw):
+    if ss.get("job_id") == "demo" and (saved := demo_get(path)) is not None:
+        return saved
     return requests.get(f"{API}{path}", timeout=kw.pop("timeout", 30), **kw)
 
 
-def start_build():
-    r = requests.post(f"{API}/builds", files={"file": (ss.sketch_name, ss.sketch)}, timeout=60)
-    r.raise_for_status()
+OFFLINE = (f"Can't reach the build server at {API}. Start the API, or press **▶ Demo** to see a saved build "
+           "without it.")
+
+
+def friendly(e) -> str:
+    """A plain-words message for a failed call to the API (never a raw exception)."""
+    if isinstance(e, requests.ConnectionError):
+        return OFFLINE
+    if isinstance(e, requests.Timeout):
+        return "The build server took too long to answer. It may be busy; try again in a minute."
+    if isinstance(e, requests.HTTPError) and e.response is not None:
+        code = e.response.status_code
+        try:
+            detail = e.response.json().get("detail", "")
+        except ValueError:
+            detail = ""
+        if code == 400:
+            return f"{detail or 'That file could not be used'}. Upload a PNG or JPG photo of your sketch."
+        if code in (429, 503):
+            return "The build server is busy right now. Try again in a minute."
+        return f"The build server had a problem (error {code}). Try again, or press **▶ Demo**."
+    return "Something unexpected went wrong. Try again, or press **▶ Demo**."
+
+
+def build_error_text(err: str) -> str:
+    """The API's error for a failed build, in plain words."""
+    if "out of quota" in err or "all Gemini models failed" in err:
+        return ("All the free AI models are busy or out of today's quota. Try again later, or press **▶ Demo** "
+                "to see a saved build.")
+    if "no text" in err:
+        return "The AI model sent back an empty page. Try again."
+    return "The build stopped because of an error on the server. Try again, or press **▶ Demo**."
+
+
+def start_build() -> bool:
+    """Send the sketch to the API. On failure shows a friendly message where it was called and returns False."""
+    try:
+        r = requests.post(f"{API}/builds", files={"file": (ss.sketch_name, ss.sketch)}, timeout=60)
+        r.raise_for_status()
+    except requests.RequestException as e:
+        st.error(friendly(e))
+        return False
     ss.job_id, ss.started, ss.result = r.json()["job_id"], time.time(), None
+    return True
+
+
+def start_demo():
+    import json
+    name = json.loads((DEMO / "job.json").read_text())["demo_sketch"]
+    ss.sketch, ss.sketch_name = (EXAMPLES / name).read_bytes(), name
+    ss.job_id, ss.started, ss.result = "demo", time.time(), None
+    ss.pop("revealed", None)  # play the resize-to-fit reveal again
+    ss.get("round_shots", {}).pop(("demo", 1), None)
 
 
 @st.cache_data
@@ -69,11 +167,11 @@ def pct(score):
 
 
 DECISION_TEXT = {
-    "retry": "↻ Below the pass mark, fixing it",
-    "accepted": "✔ Passed, accepted",
-    "timeout": "⏱ Time limit reached, stopped",
-    "max_rounds": "■ All attempts used, stopped",
-    "no_improvement": "■ Did not get closer, stopped",
+    "retry": "Below the pass mark, fixing it",
+    "accepted": "Passed, accepted",
+    "timeout": "Time limit reached, stopped",
+    "max_rounds": "All attempts used, stopped",
+    "no_improvement": "Did not get closer, stopped",
 }
 
 
@@ -81,7 +179,10 @@ def round_shot(job_id, n):
     """One attempt's screenshot, fetched once and kept (the live view redraws every 2 s)."""
     cache = ss.setdefault("round_shots", {})
     if (job_id, n) not in cache:
-        r = api_get(f"/builds/{job_id}/rounds/{n}/screenshot")
+        try:
+            r = api_get(f"/builds/{job_id}/rounds/{n}/screenshot")
+        except requests.RequestException:
+            return None
         if r.status_code != 200:
             return None
         cache[(job_id, n)] = r.content
@@ -99,13 +200,14 @@ def timeline(j, thr, finished):
         cols = st.columns(4)
         for col, a in zip(cols, attempts[row:row + 4]):
             with col.container(border=True):
-                star = " ⭐ best" if best == a["round"] else ""
-                st.markdown(f"**Attempt {a['round']}**{star}")
+                star = ' <span class="best">best</span>' if best == a["round"] else ""
+                st.markdown(f"**Attempt {a['round']}**{star}", unsafe_allow_html=True)
                 img = round_shot(ss.job_id, a["round"]) if a.get("has_screenshot") else None
                 if img:
                     st.image(img, use_container_width=True)
-                mark = "✅" if a["score"] >= thr else "❌"
-                st.markdown(f"{mark} **{pct(a['score'])}** match (needs {pct(thr)})")
+                ok = "ok" if a["score"] >= thr else "low"
+                st.markdown(f'<span class="att-{ok}">{pct(a["score"])}</span> match (needs {pct(thr)})',
+                            unsafe_allow_html=True)
                 st.caption(DECISION_TEXT.get(a["decision"], a["decision"]))
                 note = f"AI model: {a.get('model') or '?'}"
                 if a.get("skipped_models"):
@@ -116,14 +218,21 @@ def timeline(j, thr, finished):
 # ---------- top bar: what the system is doing ----------
 TOPBAR_CSS = """<style>
 .topbar {display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 8px;
-    border: 1px solid rgba(231,111,81,.35); border-left: 5px solid #e76f51; border-radius: 12px; font-size: 14px;
-    background: linear-gradient(90deg, rgba(231,111,81,.12), rgba(233,196,106,.06), rgba(42,157,143,.08));}
-.topbar .label {font-weight: 700; margin-right: 4px; color: #f4a261;}
+    border: 1px solid rgba(128,128,128,.28); border-left: 4px solid #a3e635; border-radius: 12px; font-size: 14px;
+    background: rgba(128,128,128,.07);}
+.topbar .label {font-weight: 700; margin-right: 4px;}
 .pill {padding: 4px 12px; border-radius: 999px; background: rgba(128,128,128,.18); white-space: nowrap;}
-.pill.ok {background: rgba(138,177,125,.28);} .pill.info {background: rgba(42,157,143,.28);}
-.pill.bad {background: rgba(231,111,81,.38);}
-.topbar .credit {margin-left: auto; opacity: .6; font-size: 12px;}
+.pill.ok {background: rgba(163,230,53,.2);} .pill.info {background: rgba(128,128,128,.3);}
+.pill.bad {background: rgba(248,113,113,.32);}
+.topbar .credit {margin-left: auto; opacity: .8; font-size: 12.5px;}
 </style>"""
+
+
+def stat(key, value, side="", kind="", style=""):
+    """One rounded box of the result card: label, value and an optional faint note on the right."""
+    side = f'<span class="s">{side}</span>' if side else ""
+    return (f'<div class="stat {kind}" style="{style}"><span class="k">{key}</span><span class="v">{value}</span>'
+            f'{side}</div>')
 
 
 def pill(text, kind="", tip=""):
@@ -135,13 +244,14 @@ def top_bar():
     items = ['<span class="label">System status</span>']
     try:
         s = api_get("/status", timeout=5).json()
+        ss.api_ok = True
         items.append(pill(f"Scorer model: version {s['model_version']} (@champion)" if s["model_version"]
                           else "Scorer model: loads with the first build"))
         d = s["drift"]
         if not d["enabled"]:
             items.append(pill("Drift monitor: off"))
         elif d["detected"]:
-            items.append(pill("⚠ Drift detected", "bad", "Recent sketches look different from the training data."))
+            items.append(pill("Drift detected", "bad", "Recent sketches look different from the training data."))
         elif d["samples"] < d["needed"]:
             items.append(pill(f"Drift monitor: collecting ({d['samples']}/{d['needed']} sketches)", "info"))
         else:
@@ -150,65 +260,209 @@ def top_bar():
         items.append(pill(f"Builds this session: {b.get('done', 0)} passed · {b.get('failed', 0)} below the mark"
                           f" · {b.get('running', 0) + b.get('queued', 0)} running"))
     except Exception:
-        items.append(pill(f"API not reachable at {API}", "bad"))
+        ss.api_ok = False
+        items.append(pill("Build server offline", "bad", f"No answer from {API}"))
+    if ss.get("job_id") == "demo":
+        items.append(pill("▶ Demo: replaying a saved build, no AI calls", "info"))
     items.append('<span class="credit">Examples are from the Sketch2Code dataset (ODC-By).</span>')
     st.markdown(TOPBAR_CSS + '<div class="topbar">' + "".join(items) + "</div>", unsafe_allow_html=True)
 
+
+# ---------- brand: logo + wordmark ----------
+# Caveat (handwritten) for "Sketch", Space Grotesk for "Ops" and the tagline; system fonts if Google Fonts can't load
+BRAND = """<style>
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Space+Grotesk:wght@500;700&display=swap");
+.brand {display: flex; align-items: center; gap: 12px; margin: 0 0 12px;}
+.brand svg {width: 52px; height: 52px; flex: none;}
+.brand .word {font-size: 2.7rem; line-height: 1; letter-spacing: -.01em;}
+.brand .w-sketch {font-family: "Caveat", "Comic Sans MS", cursive; font-weight: 700; font-size: 1.18em;}
+/* Streamlit leaves ~6rem above the page for its header bar; the logo sits beside that bar instead */
+[data-testid="stMainBlockContainer"] {padding-top: 1.6rem;}
+/* the warped grid's invisible component (below) shouldn't leave a gap in the layout */
+.stElementContainer:has(> [data-testid="stIFrame"]) {display: none;}
+.brand .w-ops {font-family: "Space Grotesk", system-ui, sans-serif; font-weight: 700; color: #a3e635;}
+</style>
+<div class="brand">
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <rect x="3" y="6" width="42" height="36" rx="8" fill="#1a2e05" stroke="#a3e635" stroke-width="2.5"/>
+    <line x1="3" y1="15" x2="45" y2="15" stroke="#a3e635" stroke-width="2"/>
+    <circle cx="9" cy="10.5" r="1.4" fill="#a3e635"/><circle cx="13.5" cy="10.5" r="1.4" fill="#a3e635"/>
+    <path d="M9 21.5 q3 -1.2 6.5 .2 t6 -.3 M9.5 21 l.3 5.5 M21.4 21 l-.2 5.6 M9.6 26.6 q5 .8 11.8 -.1
+             M9 31 q4 -.8 12.5 .3 M9.4 35.5 q3 .6 8 -.2" fill="none" stroke="#e5e7eb" stroke-width="1.5"
+          stroke-linecap="round"/>
+    <rect x="26" y="20.5" width="13.5" height="6.5" rx="1.8" fill="#a3e635"/>
+    <rect x="26" y="30" width="13.5" height="2.6" rx="1.3" fill="#a3e635" opacity=".7"/>
+    <rect x="26" y="34.6" width="9" height="2.6" rx="1.3" fill="#a3e635" opacity=".7"/>
+  </svg>
+  <span class="word"><span class="w-sketch">Sketch</span><span class="w-ops">Ops</span></span>
+</div>"""
+st.markdown(BRAND, unsafe_allow_html=True)
+
+# ---------- background: graph paper that bends around the mouse ----------
+# Streamlit runs no JavaScript in the page itself, only inside component iframes. This (invisible) component adds
+# a script to the main page once, which draws the grid on a fixed canvas behind everything. It relies on the
+# component iframe being same-origin, which is how Streamlit builds them today; if that changes, the app simply
+# shows its plain background.
+WARP_GRID_JS = """
+(function () {
+  if (window.__skGrid) return;                       // already running: Streamlit reruns re-send this component
+  window.__skGrid = true;
+  const doc = document, app = doc.querySelector('[data-testid="stApp"]');
+  if (!app) { window.__skGrid = false; return; }
+  const css = doc.createElement('style');
+  css.textContent = '#sk-grid {position: fixed; inset: 0; z-index: 0; pointer-events: none;}'
+    + '[data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stMain"] {background: transparent;}'
+    + '[data-testid="stAppViewContainer"] {position: relative; z-index: 1;}';
+  doc.head.appendChild(css);
+  const cv = doc.createElement('canvas'); cv.id = 'sk-grid'; app.prepend(cv);
+  const ctx = cv.getContext('2d');
+  const GAP = 44, STEP = 10, R = 170, PUSH = 0.42;   // cell size, sample step, lens radius, lens strength
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = 1, target = {x: -9999, y: -9999}, m = {x: -9999, y: -9999}, a = 0, aim = 0, raf = 0;
+  function size() {
+    dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); kick();
+  }
+  function warp(x, y) {                               // push a point away from the mouse: a soft lens bulge
+    if (a < 0.01) return [x, y];
+    const dx = x - m.x, dy = y - m.y, f = PUSH * a * Math.exp(-(dx * dx + dy * dy) / (2 * R * R));
+    return [x + dx * f, y + dy * f];
+  }
+  function lines(stroke, width) {
+    ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.beginPath();
+    for (let x = 0; x <= W + GAP; x += GAP) for (let y = -STEP; y <= H + STEP; y += STEP) {
+      const [px, py] = warp(x, y); y === -STEP ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+    for (let y = 0; y <= H + GAP; y += GAP) for (let x = -STEP; x <= W + STEP; x += STEP) {
+      const [px, py] = warp(x, y); x === -STEP ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+    ctx.stroke();
+  }
+  function draw() {
+    raf = 0;
+    m.x += (target.x - m.x) * 0.18; m.y += (target.y - m.y) * 0.18; a += (aim - a) * 0.12;  // ease, don't snap
+    ctx.clearRect(0, 0, W, H);
+    lines('rgba(160,160,160,0.07)', 1);              // faint graph paper everywhere
+    if (a > 0.01) {                                   // lime glow on the lines near the mouse
+      const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, R * 1.5);
+      g.addColorStop(0, 'rgba(163,230,53,' + (0.45 * a) + ')'); g.addColorStop(1, 'rgba(163,230,53,0)');
+      lines(g, 1.2);
+    }
+    const moving = Math.abs(target.x - m.x) + Math.abs(target.y - m.y) > 0.5 || Math.abs(aim - a) > 0.01;
+    if (moving) kick();                               // keep animating only while something is still settling
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(draw); }
+  if (!still) {
+    doc.addEventListener('mousemove', e => {
+      if (m.x < -9000) { m.x = e.clientX; m.y = e.clientY; }
+      target.x = e.clientX; target.y = e.clientY; aim = 1; kick(); }, {passive: true});
+    doc.addEventListener('mouseleave', () => { aim = 0; kick(); });
+  }
+  window.addEventListener('resize', size); size();
+})();
+"""
+components.html("<script>(function () { const p = window.parent; if (p.__skGrid) return;"
+                " const s = p.document.createElement('script'); s.textContent = " + json.dumps(WARP_GRID_JS) +
+                "; p.document.head.appendChild(s); })();</script>", height=0)
 
 top_bar()
 
 # ---------- input: examples + upload, then sketch -> page ----------
 SKELETON_CSS = """<style>
-/* painter's palette: terracotta = drawing, saffron = photo, sea teal -> sage = the live page */
-:root {--draw: #e76f51; --photo: #e9c46a; --live: #2a9d8f; --live2: #8ab17d; --warm: #f4a261;}
-.hero {font-size: 3rem; font-weight: 800; margin: .2em 0 .1em; line-height: 1.15;}
-.hero .draw {color: var(--draw);} .hero .photo {color: var(--photo);}
-.hero .live {background: linear-gradient(90deg, var(--live), var(--live2)); -webkit-background-clip: text;
-    background-clip: text; color: transparent;}
-.hero .to {opacity: .45; font-weight: 400;}
-[data-testid="stHeading"] h3 {border-left: 4px solid var(--draw); padding-left: 10px;}
-[data-testid="stBaseButton-primary"] {background: linear-gradient(90deg, var(--draw), var(--warm));
-    border: none; font-weight: 700;}
-[data-testid="stBaseButton-primary"]:hover {filter: brightness(1.12); border: none;}
-[data-testid="stBaseButton-secondary"]:hover {border-color: var(--photo); color: var(--photo);}
+/* mono + one accent: greys everywhere, lime only for what matters (the live page, the main action, the score) */
+:root {--accent: #a3e635; --accent-ink: #1a2e05; --grey: #9ca3af; --line: rgba(128,128,128,.35);
+    --warn: #fbbf24; --bad: #f87171;}
+.hero {font-family: "Space Grotesk", system-ui, sans-serif; font-size: 2.6rem; font-weight: 700;
+    letter-spacing: -.02em; margin: .3em 0 .1em; line-height: 1.15;}
+.hero .live {color: var(--accent);}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: inherit; opacity: .82;
+    font-size: .92rem;}
+[data-testid="stHeading"] h3 {border-left: 4px solid var(--accent); padding-left: 10px;}
+[data-testid="stBaseButton-primary"], [data-testid="stBaseLinkButton-primary"] {background: var(--accent);
+    color: var(--accent-ink); border: none; font-weight: 700;}
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseLinkButton-primary"] p {color: var(--accent-ink);}
+[data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseLinkButton-primary"]:hover {filter: brightness(1.1);
+    border: none; color: var(--accent-ink);}
+.best {font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; margin-left: 4px;
+    background: var(--accent); color: var(--accent-ink); vertical-align: 2px;}
+.att-ok, .att-low {font-weight: 700;} .att-ok {color: var(--accent);} .att-low {color: var(--bad);}
+[data-testid="stBaseButton-primary"]:disabled, [data-testid="stBaseButton-primary"]:disabled p {
+    background: rgba(163,230,53,.14); color: rgba(163,230,53,.55); border: 1px solid rgba(163,230,53,.3);}
+[data-testid="stBaseButton-secondary"]:hover {border-color: var(--accent); color: var(--accent);}
 [data-testid="stFileUploaderDropzone"] {min-height: 270px; flex-direction: column; justify-content: flex-end; align-items: stretch;
-    border: 2px dashed var(--photo); border-radius: 12px; position: relative; background: rgba(233,196,106,.07);}
+    border: 2px dashed var(--line); border-radius: 12px; position: relative; background: rgba(128,128,128,.06);}
 [data-testid="stFileUploaderDropzone"] > span {order: 2; width: 100%;}
 [data-testid="stFileUploaderDropzone"] > span button {width: 100%;}
 [data-testid="stFileUploaderDropzoneInstructions"] {order: 1; text-align: center; margin-bottom: 8px; font-size: 12px;}
-[data-testid="stFileUploaderDropzone"]::before {content: "\\2191"; font-size: 56px; line-height: 1; color: var(--photo);
+[data-testid="stFileUploaderDropzone"]::before {content: "\\2191"; font-size: 56px; line-height: 1; color: var(--accent);
     position: absolute; top: 28px; left: 50%; transform: translateX(-50%);}
-.sk-page {border: 2px dashed rgba(42,157,143,.6); border-radius: 12px; padding: 18px; height: 600px;
+.sk-page {border: 2px dashed var(--line); border-radius: 12px; padding: 18px; height: 600px;
     box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;}
 .frame {height: 600px; box-sizing: border-box; overflow-y: auto; border-radius: 12px; background: #fff;
-    border: 3px solid var(--live); box-shadow: 0 6px 24px rgba(42,157,143,.28);}
-.frame.sketch {border-color: var(--draw); box-shadow: 0 6px 24px rgba(231,111,81,.25);}
+    border: 3px solid var(--accent); box-shadow: 0 6px 24px rgba(163,230,53,.18);}
+.frame.sketch {border-color: var(--grey); box-shadow: none;}
 .frame img {width: 100%; display: block;}
-/* dot-matrix reveal: the page appears through a grid of dots that grow until they merge,
-   while a solid wave sweeps from the sketch side (left) to the right */
-@property --dot {syntax: "<length>"; inherits: false; initial-value: 0px;}
-.frame img.reveal {
-    -webkit-mask-image: radial-gradient(circle, #000 var(--dot), transparent calc(var(--dot) + .5px)),
-                        linear-gradient(90deg, #000 40%, transparent 60%);
-            mask-image: radial-gradient(circle, #000 var(--dot), transparent calc(var(--dot) + .5px)),
-                        linear-gradient(90deg, #000 40%, transparent 60%);
-    -webkit-mask-size: 14px 14px, 250% 100%;      mask-size: 14px 14px, 250% 100%;
-    -webkit-mask-repeat: repeat, no-repeat;        mask-repeat: repeat, no-repeat;
-    -webkit-mask-composite: source-over;           mask-composite: add;
-    animation: dot-reveal 2.2s cubic-bezier(.3,.7,.4,1) forwards;}
-@keyframes dot-reveal {
-    0%   {--dot: 0px;  -webkit-mask-position: 0 0, 100% 0; mask-position: 0 0, 100% 0;}
-    55%  {--dot: 6px;}
-    100% {--dot: 11px; -webkit-mask-position: 0 0, 0% 0;   mask-position: 0 0, 0% 0;}}
-.frame-note {text-align: center; opacity: .7; margin-top: 6px;}
+/* resize-to-fit reveal: a cursor drags a selection box from the bottom-right corner out to the whole frame,
+   ending top-left so the cursor stays over the page, then the page appears in it */
+.fit-wrap {position: relative;}
+.frame.fit {animation: fit-frame 2.8s ease forwards;}
+.frame.fit img {opacity: 0; animation: fit-img .6s ease-out 1.9s forwards;}
+.fit-box {position: absolute; right: 0; bottom: 0; width: 34%; height: 22%; box-sizing: border-box; pointer-events: none;
+    border: 2px dashed var(--accent); border-radius: 12px; background: rgba(163,230,53,.08);
+    animation: fit-box 2.8s cubic-bezier(.5,0,.2,1) forwards;}
+.fit-cur {position: absolute; left: 66%; top: 78%; z-index: 3; display: flex; align-items: flex-start; gap: 2px;
+    pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); transform-origin: 0 0;
+    animation: fit-cur 2.8s cubic-bezier(.5,0,.2,1) forwards;}
+.fit-cur span {margin-top: 14px; padding: 2px 8px; border-radius: 6px; font-size: .75rem; font-weight: 700;
+    white-space: nowrap; background: var(--accent); color: var(--accent-ink);}
+@keyframes fit-box {0%, 12% {width: 34%; height: 22%; opacity: 1;}
+    60% {width: 100%; height: 100%; background: rgba(163,230,53,.08);}
+    68% {background: rgba(163,230,53,.25);} 80% {opacity: 1;} 100% {width: 100%; height: 100%; opacity: 0;}}
+/* at the corner the cursor grows for a moment (the "focus" beat), then shrinks back and fades as the page shows */
+@keyframes fit-cur {0%, 12% {left: 66%; top: 78%; opacity: 1; transform: scale(1);}
+    58% {left: 6px; top: 6px; transform: scale(1);}
+    66%, 76% {transform: scale(1.7);} 86% {opacity: 1; transform: scale(1);}
+    100% {left: 6px; top: 6px; opacity: 0; transform: scale(1);}}
+@keyframes fit-frame {0%, 55% {background: transparent; border-color: transparent; box-shadow: none;}
+    100% {background: #fff; border-color: var(--accent); box-shadow: 0 6px 24px rgba(163,230,53,.18);}}
+@keyframes fit-img {from {opacity: 0; transform: scale(.97);} to {opacity: 1; transform: none;}}
+@media (prefers-reduced-motion: reduce) {.fit-box, .fit-cur {display: none;}
+    .frame.fit, .frame.fit img {animation: none; opacity: 1;}}
+.frame-note {text-align: center; opacity: .88; margin-top: 6px;}
 .sk-row {display: flex; gap: 14px;}
-.sk {background: rgba(42,157,143,.18); border-radius: 8px;}
-.sk-live .sk {background: linear-gradient(90deg, rgba(42,157,143,.14) 25%, rgba(138,177,125,.45) 50%,
-    rgba(42,157,143,.14) 75%); background-size: 200% 100%; animation: sk-shine 1.4s infinite linear;}
+.sk {background: rgba(128,128,128,.18); border-radius: 8px;}
+.sk-live .sk {background: linear-gradient(90deg, rgba(128,128,128,.14) 25%, rgba(163,230,53,.32) 50%,
+    rgba(128,128,128,.14) 75%); background-size: 200% 100%; animation: sk-shine 1.4s infinite linear;}
 @keyframes sk-shine {from {background-position: 200% 0} to {background-position: -200% 0}}
-.sk-arrow {font-size: 56px; font-weight: 700; text-align: center; padding-top: 260px;
-    background: linear-gradient(90deg, var(--draw), var(--photo), var(--live)); -webkit-background-clip: text;
-    background-clip: text; color: transparent;}
+/* ghost cursor: a labelled pointer drags out the page's boxes while the agent works */
+.ghost {position: relative; overflow: visible; display: block; padding: 0;}  /* the name tag may poke out */
+.gb {position: absolute; border-radius: 8px; border: 1.5px solid rgba(163,230,53,.55);
+    background: rgba(128,128,128,.16); opacity: 0;
+    animation-duration: var(--loop); animation-iteration-count: infinite; animation-timing-function: ease-in-out;}
+.gcur {position: absolute; z-index: 2; display: flex; align-items: flex-start; gap: 2px;
+    animation-duration: var(--loop); animation-iteration-count: infinite; animation-timing-function: ease-in-out;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.4));}
+.gcur span {margin-top: 14px; padding: 2px 8px; border-radius: 6px; font-size: .75rem; font-weight: 700;
+    white-space: nowrap; background: var(--c); color: var(--i);}
+@media (prefers-reduced-motion: reduce) {.gb {animation: none; opacity: 1;} .gcur {display: none;}}
+/* result card: "Ready" + rounded stat boxes on the left, QR with its buttons on the right */
+.ready {font-size: 2.2rem; font-weight: 800; line-height: 1.1; margin: 2px 0 4px; color: var(--accent);}
+.ready.warn {color: var(--warn);}
+.ready-note {opacity: .88; margin-bottom: 12px;}
+.stat {position: relative; display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 18px;
+    border: 1.5px solid rgba(128,128,128,.3); border-radius: 999px; background: rgba(128,128,128,.06);}
+.stat .k {opacity: .85; min-width: 90px;} .stat .v {font-weight: 700; font-size: 1.1rem;}
+.stat .s {margin-left: auto; opacity: .8; font-size: .9rem;}
+/* the Match box fills up to the score, with a thin line at the pass mark */
+.stat.match {border-color: var(--accent); overflow: hidden;
+    background: linear-gradient(90deg, rgba(163,230,53,.22) var(--fill), transparent var(--fill));}
+.stat.match::after {content: ""; position: absolute; top: 0; bottom: 0; left: var(--mark);
+    border-left: 2px dashed rgba(200,200,200,.7);}
+.stat.match.warn {border-color: var(--warn);
+    background: linear-gradient(90deg, rgba(251,191,36,.22) var(--fill), transparent var(--fill));}
+.qr-box {text-align: center; font-size: .88rem; margin-bottom: 10px;}
+.qr-box img {width: 100%; max-width: 190px; border-radius: 12px; background: #fff; padding: 8px; display: block;
+    margin: 0 auto 6px;}
+.sk-arrow {font-size: 56px; font-weight: 700; text-align: center; padding-top: 260px; color: var(--accent);}
 </style>"""
 
 
@@ -224,17 +478,97 @@ def skeleton(live: bool, note: str):
 </div><p class="frame-note">{note}</p>"""
 
 
+# the ghost crew: each cursor drags out its own part of the page, (left, top, width, height) in % of the preview;
+# a last "Scorer" cursor follows behind and hovers over boxes once they are drawn. Colours stay in the palette.
+GHOST_CREW = [  # (name tag, cursor colour, tag text colour, boxes)
+    (None,     "#a3e635", "#1a2e05", [(4, 4, 26, 7), (70, 4, 26, 7), (4, 93, 92, 4)]),        # nav + footer
+    ("Hero",   "#e5e7eb", "#111827", [(4, 16, 92, 22), (8, 20, 50, 5), (8, 29, 16, 6)]),     # hero, title, button
+    ("Text",   "#9ca3af", "#111827", [(4, 44, 80, 3), (4, 50, 62, 3), (4, 56, 72, 3)]),
+    ("Cards",  "#d9f99d", "#1a2e05", [(4, 64, 28, 26), (36, 64, 28, 26), (68, 64, 28, 26)]),
+]
+SCORER = ("Scorer", "#65a30d", "#ffffff")
+
+
+def _cursor(i, name, colour, ink, path):
+    """One cursor: an arrow plus its name tag, moved along path = [(% of loop, left %, top %), ...]."""
+    frames = " ".join(f"{t:.2f}% {{left: {x}%; top: {y}%}}" for t, x, y in path)
+    return (f"@keyframes gc{i} {{{frames}}}",
+            f'<div class="gcur" style="--c:{colour};--i:{ink};animation-name:gc{i};left:{path[0][1]}%;'
+            f'top:{path[0][2]}%"><svg viewBox="0 0 16 20" width="18" height="22"><path d="M1 1 L1 16 L5 12 '
+            f'L8 19 L11 18 L8 11 L14 11 Z" fill="{colour}" stroke="#111" stroke-width="1.3" '
+            f'stroke-linejoin="round"/></svg><span>{name}</span></div>')
+
+
+def ghost(note: str, label: str = "Agent"):
+    """A small crew of labelled cursors building a page together, like other people working in a shared file.
+    Plain CSS (Streamlit markdown runs no JavaScript): every box and cursor gets keyframes on one shared loop,
+    so each cursor arrives exactly where its next box starts growing. label = the lead cursor's name tag."""
+    loop = 10                                 # seconds per loop
+    css, boxes, cursors, finished = [], [], [], []
+    for k, (name, colour, ink, crew_boxes) in enumerate(GHOST_CREW):
+        rest = (8 + 22 * k, 96)               # each cursor waits at its own spot along the bottom edge
+        s0 = 2 + 6 * k                        # staggered starts, so they don't all move at once
+        slot = (86 - s0) / len(crew_boxes)
+        path = [(0, *rest)]
+        for j, (x, y, w, h) in enumerate(crew_boxes):
+            t0 = s0 + j * slot
+            grab, done = t0 + slot * .35, t0 + slot * .95
+            path += [(grab, x, y), (done, x + w, y + h)]
+            n = len(boxes)
+            css.append(f"@keyframes gb{n} {{0%, {grab:.2f}% {{opacity: 0; clip-path: inset(0 100% 100% 0)}}"
+                       f" {grab + .01:.2f}% {{opacity: 1; clip-path: inset(0 100% 100% 0)}}"
+                       f" {done:.2f}%, 95% {{opacity: 1; clip-path: inset(0 0 0 0)}}"
+                       f" 100% {{opacity: 0; clip-path: inset(0 0 0 0)}}}}")
+            boxes.append(f'<div class="gb" style="left:{x}%;top:{y}%;width:{w}%;height:{h}%;'
+                         f'animation-name:gb{n}"></div>')
+            finished.append((done, x + w / 2, y + h / 2))
+        path += [(95, *rest), (100, *rest)]
+        kf, div = _cursor(k, label if name is None else name, colour, ink, path)
+        css.append(kf); cursors.append(div)
+    # the scorer hovers over boxes in the order they get finished, pausing on each one
+    rest, t, path = (92, 96), 0.0, [(0, 92, 96)]
+    for done, cx, cy in sorted(finished):
+        arrive = max(done + 2, t + 7)
+        if arrive + 3 > 93:
+            break
+        path += [(arrive, cx, cy), (arrive + 3, cx, cy)]
+        t = arrive + 3
+    path += [(96, *rest), (100, *rest)]
+    kf, div = _cursor(len(GHOST_CREW), SCORER[0], SCORER[1], SCORER[2], path)
+    css.append(kf); cursors.append(div)
+    return f"""<style>{''.join(css)}</style>
+<div class="sk-page ghost" style="--loop: {loop}s">
+  {''.join(boxes)}{''.join(cursors)}
+</div><p class="frame-note">{note}</p>"""
+
+
+def ghost_label(activity: str) -> str:
+    """Short words for the cursor's name tag, from the API's progress text."""
+    a = (activity or "").lower()
+    if "scor" in a or "check" in a:
+        return "Agent · checking"
+    if "fix" in a or "improv" in a or "revis" in a:
+        return "Agent · fixing"
+    return "Agent · building" if a and "queue" not in a else "Agent · starting"
+
+
 def framed(img: bytes, note: str, kind: str = "page", reveal: bool = False):
     """An image in a fixed-height box (scroll inside it for the rest), so the sketch and the page line up
     side by side however long each one is."""
     fmt = "jpeg" if img[:3] == b"\xff\xd8\xff" else "webp" if img[8:12] == b"WEBP" else "png"
     src = f"data:image/{fmt};base64,{base64.b64encode(img).decode()}"
-    cls = ' class="reveal"' if reveal else ""
-    return f'<div class="frame {kind}"><img{cls} src="{src}"></div><p class="frame-note">{note}</p>'
+    if not reveal:
+        return f'<div class="frame {kind}"><img src="{src}"></div><p class="frame-note">{note}</p>'
+    # first showing: the agent's cursor drags a box out to the whole frame, then the page fades in inside it
+    cursor = ('<div class="fit-cur"><svg viewBox="0 0 16 20" width="18" height="22"><path d="M1 1 L1 16 L5 12 '
+              'L8 19 L11 18 L8 11 L14 11 Z" fill="#a3e635" stroke="#111" stroke-width="1.3" '
+              'stroke-linejoin="round"/></svg><span>Agent</span></div>')
+    return (f'<div class="fit-wrap"><div class="frame {kind} fit"><img src="{src}"></div>'
+            f'<div class="fit-box"></div>{cursor}</div><p class="frame-note">{note}</p>')
 
 
 def first_time(round_no) -> bool:
-    """True the first time a page is shown, so the dot reveal plays once and not again on every redraw."""
+    """True the first time a page is shown, so the resize-to-fit reveal plays once and not again on every redraw."""
     seen = ss.setdefault("revealed", set())
     key = (ss.get("job_id"), round_no)
     if key in seen:
@@ -244,9 +578,7 @@ def first_time(round_no) -> bool:
 
 
 st.markdown(SKELETON_CSS, unsafe_allow_html=True)
-st.markdown('<h1 class="hero"><span class="draw">Draw</span> <span class="to">→</span> '
-            '<span class="photo">Photo</span> <span class="to">→</span> <span class="live">Live</span></h1>',
-            unsafe_allow_html=True)
+st.markdown('<h1 class="hero">Sketch it. Snap it. <span class="live">Ship it.</span></h1>', unsafe_allow_html=True)
 st.caption("Draw a website on paper, take a photo, and get a live page. An AI agent builds it, a trained "
            "scorer checks it against your sketch, and the agent fixes it until it matches.")
 
@@ -260,11 +592,20 @@ with ex_side:
         if col.button(title, key=f"ex_{file}", use_container_width=True):
             ss.sketch, ss.sketch_name, ss.job_id, ss.result = (EXAMPLES / file).read_bytes(), file, None, None
             busy = False
-    _, mid, _ = st.columns([1, 1, 1])
+    _, mid, demo_col, _ = st.columns([1, 1, 1, 1])
+    build_failed = False
     if mid.button("Build", type="primary", use_container_width=True, disabled=busy or not ss.get("sketch")):
-        start_build()
+        if start_build():
+            st.rerun()
+        build_failed = True  # start_build already showed why
+    if DEMO.exists() and demo_col.button("▶ Demo", use_container_width=True, disabled=busy,
+                                         help="Replays a saved real build: no AI calls, no credits used"):
+        start_demo()
         st.rerun()
-    st.caption("A build usually takes 1–3 minutes (longer when the free AI models are busy).")
+    if not ss.get("api_ok", True) and not build_failed:
+        st.warning("The build server isn't running, so **Build** won't work right now. **▶ Demo** still works.")
+    st.caption("A build usually takes 1–3 minutes (longer when the free AI models are busy). "
+               "**Demo** replays a saved build instantly, without using any credits.")
 with up_side:
     up = st.file_uploader("Upload", type=["png", "jpg", "jpeg", "webp"])
     if up is not None and ss.get("sketch_name") != up.name:
@@ -286,18 +627,30 @@ if ss.get("result") and ss.result.get("attempts"):
         preview.markdown(framed(img, f"Your page (attempt {best})", reveal=first_time(best)),
                          unsafe_allow_html=True)
 elif busy:
-    preview.markdown(skeleton(True, "Building your page…"), unsafe_allow_html=True)
+    preview.markdown(ghost("Building your page…", ghost_label("")), unsafe_allow_html=True)
 else:
-    preview.markdown(skeleton(False, "Your page will appear here"), unsafe_allow_html=True)
+    preview.markdown(skeleton(False, "Your page will appear here"), unsafe_allow_html=True)  # still: nothing runs yet
 
 # ---------- live progress ----------
 if ss.get("job_id") and not ss.get("result"):
-    box, shown = st.empty(), None  # shown = the attempt currently in the preview next to the sketch
+    box, shown, misses = st.empty(), None, 0  # shown = the attempt currently in the preview next to the sketch
+    tag = ghost_label("")  # the cursor's name tag while no attempt is on screen yet
     while True:
         try:
-            j = api_get(f"/builds/{ss.job_id}").json()
-        except Exception as e:
-            box.error(f"Lost contact with the API: {e}")
+            r = api_get(f"/builds/{ss.job_id}")
+            if r.status_code == 404:  # the API was restarted and forgot this build
+                box.warning("This build is no longer on the server (it was probably restarted). "
+                            "Press **Build** to start again.")
+                ss.job_id = None
+                break
+            r.raise_for_status()
+            j, misses = r.json(), 0
+        except requests.RequestException as e:
+            misses += 1
+            if misses < 4:  # a short drop: keep the progress on screen and try again
+                time.sleep(2)
+                continue
+            box.error(friendly(e) + " Your build may still be running: reload the page in a minute.")
             break
         elapsed = int(time.time() - ss.started)
         with box.container():
@@ -306,6 +659,9 @@ if ss.get("job_id") and not ss.get("result"):
                 st.write("Scores so far: " + "  →  ".join(pct(x) for x in j["scores"]) + "  (pass mark 75%)")
             timeline(j, float(j.get("threshold") or 0.75), finished=False)
         done_rounds = [a["round"] for a in j.get("attempts") or [] if a.get("has_screenshot")]
+        if shown is None and ghost_label(j.get("activity", "")) != tag:
+            tag = ghost_label(j.get("activity", ""))
+            preview.markdown(ghost("Building your page…", tag), unsafe_allow_html=True)
         if done_rounds and done_rounds[-1] != shown:  # a new attempt: it replaces the skeleton
             img = round_shot(ss.job_id, done_rounds[-1])
             if img:
@@ -324,33 +680,57 @@ if j:
     secs = int(float(j.get("latency_s") or 0))
     took = f"{secs // 60}m {secs % 60:02d}s"
     n = j.get("rounds") or 0
-    if j["status"] == "done":
-        st.success(f"Your page is ready: **{pct(score)} match** with your sketch after {n} attempt(s), in {took}"
-                   f" (AI model: {j.get('model_used') or '?'}).")
-    elif j.get("error"):
-        st.error(f"Something went wrong: {j['error']}")
-    else:
-        reason = STOP_TEXT.get(j.get("stop_reason"), "The agent stopped before a version passed.")
-        st.warning(f"{reason} Here is the closest version: **{pct(score)} match** (needs {pct(thr)}), "
-                   f"after {n} attempt(s), in {took}.")
-
-    a, b, c = st.columns([1, 1, 2])
-    a.metric("Match with your sketch", pct(score), f"{score - thr:+.0%} vs {pct(thr)}")
-    b.metric("Attempts", n)
-    if j.get("scores"):
-        df = pd.DataFrame({"attempt": range(1, len(j["scores"]) + 1), "match": j["scores"]})
-        line = alt.Chart(df).mark_line(point=True, color="#2a9d8f").encode(
-            x=alt.X("attempt:O", title="Attempt"), y=alt.Y("match:Q", title="Match", scale=alt.Scale(domain=[0, 1]),
-                                                           axis=alt.Axis(format="%")))
-        rule = alt.Chart(pd.DataFrame({"y": [thr]})).mark_rule(strokeDash=[4, 4], color="#e9c46a").encode(y="y:Q")
-        c.altair_chart((line + rule).properties(height=170, title="Match per attempt (dashed = pass mark)"),
-                       use_container_width=True)
+    if j.get("error"):
+        st.error(build_error_text(str(j["error"])))
+    ok = j["status"] == "done"
+    warn = "" if ok else " warn"
+    with st.container(border=True):
+        info, qr_side = st.columns([2.3, 1], gap="large")
+        with info:
+            note = ("Your page is live: scan the QR code or open it in a new tab." if ok else
+                    STOP_TEXT.get(j.get("stop_reason"), "The agent stopped before a version passed."))
+            fill = f"{min(score, 1):.0%}"
+            st.markdown(f'<div class="ready{warn}">{"Ready" if ok else "Closest version"}</div>'
+                        f'<div class="ready-note">{note}</div>'
+                        + stat("Model", j.get("model_used") or "?", f"prompt {j.get('prompt_version') or '?'}")
+                        + stat("Match", pct(score), f"pass mark {pct(thr)}", "match" + warn,
+                               f"--fill: {fill}; --mark: {thr:.0%}")
+                        + stat("Attempts", n, f"in {took}"), unsafe_allow_html=True)
+            if "url" in j:
+                st.code(j["url"], language=None)
+        if "url" in j:
+            with qr_side:
+                try:
+                    qr = base64.b64encode(api_get(f"/builds/{ss.job_id}/qr").content).decode()
+                    html = api_get(f"/apps/{ss.job_id}").text
+                except requests.RequestException:
+                    st.info("The QR code and download need the build server, which isn't reachable right now.")
+                else:
+                    st.markdown(f'<div class="qr-box"><img src="data:image/png;base64,{qr}">'
+                                f'<div>Scan to open on your phone</div></div>', unsafe_allow_html=True)
+                    st.link_button("Open full page ↗", j["url"], type="primary", use_container_width=True)
+                    st.download_button("Download HTML", html, file_name="sketchops_page.html", mime="text/html",
+                                       use_container_width=True)
 
     if st.button("Try again"):
-        start_build()
-        st.rerun()
+        if ss.job_id == "demo":  # the demo replays instead of spending credits
+            start_demo()
+            st.rerun()
+        elif start_build():
+            st.rerun()
 
     timeline(j, thr, finished=True)
+    if len(j.get("scores") or []) > 1:  # one attempt = one dot, which the Match box already says
+        df = pd.DataFrame({"attempt": range(1, len(j["scores"]) + 1), "match": j["scores"]})
+        line = alt.Chart(df).mark_line(color="#a3e635", strokeWidth=2.5,
+                                       point=alt.OverlayMarkDef(color="#a3e635", size=70, filled=True)).encode(
+            x=alt.X("attempt:O", title=None, axis=alt.Axis(labelAngle=0, labelExpr="'Attempt ' + datum.label")),
+            y=alt.Y("match:Q", title=None, scale=alt.Scale(domain=[0, 1]),
+                    axis=alt.Axis(format="%", values=[0, .5, 1], grid=True, gridOpacity=.15)),
+            tooltip=[alt.Tooltip("attempt:O", title="Attempt"), alt.Tooltip("match:Q", title="Match", format=".0%")])
+        rule = alt.Chart(pd.DataFrame({"y": [thr]})).mark_rule(strokeDash=[4, 4], color="#9ca3af").encode(y="y:Q")
+        st.markdown("**Match per attempt** (dashed line = pass mark)")  # outside the chart: Vega's title ate the plot
+        st.altair_chart((line + rule).properties(height=150).configure_view(stroke=None), use_container_width=True)
 
     # why this score
     ex = j.get("explanation") or {}
@@ -373,7 +753,7 @@ if j:
             x=alt.X("shap:Q", title="← pushes towards fail     |     pushes towards pass →"),
             y=alt.Y("measurement:N", sort=list(df["measurement"]), title=None, axis=alt.Axis(labelLimit=260)),
             color=alt.Color("direction:N", scale=alt.Scale(domain=["towards pass", "towards fail"],
-                                                           range=["#8ab17d", "#e76f51"]), legend=None),
+                                                           range=["#a3e635", "#f87171"]), legend=None),
             tooltip=["measurement", alt.Tooltip("value:Q", format=".3f"), alt.Tooltip("shap:Q", format="+.3f")])
         st.altair_chart(chart.properties(height=230), use_container_width=True)
         with st.expander("Details (SHAP values)"):
@@ -385,15 +765,3 @@ if j:
         st.info(f"Explanation unavailable: {ex['error']}")
     else:
         st.info("No explanation for this run (the trained scorer is switched off, e.g. in mock mode).")
-
-    # the page itself
-    if "url" in j:
-        st.subheader("Your page")
-        html = api_get(f"/apps/{ss.job_id}").text
-        l, m, r = st.columns(3)
-        l.link_button("Open full page ↗", j["url"], use_container_width=True)
-        m.download_button("Download HTML", html, file_name="sketchops_page.html", mime="text/html",
-                          use_container_width=True)
-        r.image(api_get(f"/builds/{ss.job_id}/qr").content, caption="Scan to open on your phone", width=180)
-        st.code(j["url"])
-        components.html(html, height=900, scrolling=True)

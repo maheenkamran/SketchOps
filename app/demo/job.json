@@ -1,0 +1,94 @@
+{
+  "status": "done",
+  "started_at": 1796563780.256962,
+  "activity": "Round 1 scored 93%",
+  "scores": [
+    0.9271
+  ],
+  "events": [
+    {
+      "t": 0.0,
+      "event": "round_start",
+      "text": "Round 1: the AI is writing the page from your sketch"
+    },
+    {
+      "t": 8.9,
+      "event": "round_done",
+      "text": "Round 1 scored 93%"
+    }
+  ],
+  "attempts": [
+    {
+      "round": 1,
+      "score": 0.9271,
+      "model": "gemini-3.5-flash-lite",
+      "decision": "accepted",
+      "skipped_models": [],
+      "has_screenshot": true
+    }
+  ],
+  "prompt_version": "v2",
+  "rounds": 1,
+  "shot_round": 1,
+  "score": 0.9271,
+  "success": true,
+  "latency_s": 8.88,
+  "api_calls": 1,
+  "tokens": 3855,
+  "model_used": "gemini-3.5-flash-lite",
+  "fallback_used": true,
+  "stop_reason": "accepted",
+  "trace_id": "bfed6b21bb29490b91c26cdc4c026f28",
+  "threshold": 0.75,
+  "best_round": 1,
+  "explanation": {
+    "model_version": 4,
+    "probability": 0.9648,
+    "threshold": 0.8793,
+    "score": 0.9271,
+    "passed": true,
+    "features": {
+      "siglip_sim": 0.5491,
+      "ssim": 0.5154,
+      "aspect_diff": 0.0778,
+      "row_corr": -0.116,
+      "col_corr": 0.5782,
+      "grid_corr": 0.5734
+    },
+    "base_value": 1.3652,
+    "contributions": [
+      {
+        "feature": "siglip_sim",
+        "value": 0.5491,
+        "shap": -0.6979
+      },
+      {
+        "feature": "ssim",
+        "value": 0.5154,
+        "shap": 0.2387
+      },
+      {
+        "feature": "aspect_diff",
+        "value": 0.0778,
+        "shap": 0.511
+      },
+      {
+        "feature": "row_corr",
+        "value": -0.116,
+        "shap": -0.2761
+      },
+      {
+        "feature": "col_corr",
+        "value": 0.5782,
+        "shap": 0.196
+      },
+      {
+        "feature": "grid_corr",
+        "value": 0.5734,
+        "shap": 1.9738
+      }
+    ]
+  },
+  "url": "http://localhost:8000/apps/f64f5492fa",
+  "demo_sketch": "cv_timeline.png"
+}

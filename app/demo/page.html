@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Changelog & Release Notes</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased">
+    <div class="max-w-4xl mx-auto px-6 py-12">
+        
+        <!-- Top Section: Header with Title and Nav Links -->
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-200 pb-8 mb-12">
+            <div>
+                <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Product Updates</h1>
+                <p class="text-sm text-gray-500 mt-1">Stay up to date with new features, improvements, and fixes.</p>
+            </div>
+            <nav class="flex gap-6 mt-4 sm:mt-0 text-sm font-medium text-gray-600">
+                <a href="#v2.4.0" class="hover:text-blue-600 transition">Changelog</a>
+                <a href="#roadmap" class="hover:text-blue-600 transition">Roadmap</a>
+                <a href="#subscribe" class="hover:text-blue-600 transition">RSS Feed</a>
+            </nav>
+        </header>
+
+        <!-- Main Timeline Content matching sketch structure -->
+        <div class="relative pl-8 space-y-14 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-200">
+            
+            <!-- Item 1 -->
+            <div id="v2.4.0" class="relative">
+                <span class="absolute -left-8 mt-1.5 w-6 h-6 rounded-full border-4 border-white bg-blue-600 shadow-sm flex items-center justify-center"></span>
+                <div class="flex items-baseline justify-between flex-wrap gap-2 mb-2">
+                    <h2 class="text-xl font-bold text-gray-900">Version 2.4.0: Dark Mode & Performance Overhaul</h2>
+                    <span class="text-xs font-semibold uppercase tracking-wider bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full">Latest</span>
+                </div>
+                <p class="text-xs text-gray-400 mb-3">Released on October 24, 2023</p>
+                <p class="text-gray-600 leading-relaxed">
+                    We are thrilled to announce full dark mode support across the entire web application, alongside massive speed improvements that reduce initial load times by up to 45%. Navigation is now smoother, state management is optimized, and memory consumption has been drastically lowered for large enterprise workspaces.
+                </p>
+            </div>
+
+            <!-- Item 2 -->
+            <div class="relative">
+                <span class="absolute -left-8 mt-1.5 w-6 h-6 rounded-full border-4 border-white bg-gray-400 shadow-sm"></span>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Version 2.3.5: Advanced Team Permissions</h2>
+                <p class="text-xs text-gray-400 mb-3">Released on September 12, 2023</p>
+                <p class="text-gray-600 leading-relaxed">
+                    Workspace administrators can now assign granular role-based access controls (RBAC) to individual team members. Prevent accidental deletions, restrict sensitive export tools, and streamline collaboration across cross-functional departments seamlessly.
+                </p>
+            </div>
+
+            <!-- Item 3 -->
+            <div class="relative">
+                <span class="absolute -left-8 mt-1.5 w-6 h-6 rounded-full border-4 border-white bg-gray-400 shadow-sm"></span>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Version 2.3.0: Custom Dashboard Widgets</h2>
+                <p class="text-xs text-gray-400 mb-3">Released on August 05, 2023</p>
+                <p class="text-gray-600 leading-relaxed mb-2">
+                    Build your ideal workflow view with drag-and-drop custom analytics widgets. Monitor key performance indicators, tracking metrics, and custom project health bars right from your home screen.
+                </p>
+                <p class="text-gray-500 text-sm">
+                    Includes over 15 pre-built templates to get your metrics dashboard running in under two minutes.
+                </p>
+            </div>
+
+            <!-- Item 4 -->
+            <div class="relative">
+                <span class="absolute -left-8 mt-1.5 w-6 h-6 rounded-full border-4 border-white bg-gray-400 shadow-sm"></span>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Version 2.2.1: API Webhooks & Integrations</h2>
+                <p class="text-xs text-gray-400 mb-3">Released on July 18, 2023</p>
+                <p class="text-gray-600 leading-relaxed mb-2">
+                    Connect your favorite external services using our newly redesigned outgoing webhooks system. Receive real-time event notifications for task creations, status updates, and user mentions directly into your secure endpoints.
+                </p>
+                <p class="text-gray-500 text-sm mb-2">
+                    Added native support for Slack, Zapier, and GitHub automation flows out of the box.
+                </p>
+                <p class="text-gray-500 text-sm">
+                    Enhanced API rate limits to accommodate high-volume enterprise automations without throttling.
+                </p>
+            </div>
+
+            <!-- Item 5 -->
+            <div class="relative">
+                <span class="absolute -left-8 mt-1.5 w-6 h-6 rounded-full border-4 border-white bg-gray-400 shadow-sm"></span>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Version 2.1.0: Real-time Collaboration</h2>
+                <p class="text-xs text-gray-400 mb-3">Released on June 01, 2023</p>
+                <p class="text-gray-600 leading-relaxed mb-2">
+                    Experience seamless multi-user editing with sub-second cursor synchronization. See who is viewing documents, comments, or project boards simultaneously, preventing conflicting edits and overlapping updates.
+                </p>
+                <p class="text-gray-500 text-sm mb-2">
+                    Introduced inline thread commenting with @mentions and rich text formatting capabilities.
+                </p>
+                <p class="text-gray-500 text-sm mb-2">
+                    Resolved various connection dropping bugs reported during unstable network handshakes.
+                </p>
+                <p class="text-gray-500 text-sm">
+                    Improved battery consumption profiles for mobile web clients during long active editing sessions.
+                </p>
+            </div>
+
+            <!-- Item 6 -->
+            <div class="relative">
+                <span class="absolute -left-8 mt-1.5 w-6 h-6 rounded-full border-4 border-white bg-gray-400 shadow-sm"></span>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Version 2.0.4: Security & SSO Updates</h2>
+                <p class="text-xs text-gray-400 mb-3">Released on May 14, 2023</p>
+                <p class="text-gray-600 leading-relaxed mb-2">
+                    Enterprise Single Sign-On (SSO) configuration is now simplified for Okta, Google Workspace, and Microsoft Azure AD identity providers.
+                </p>
+                <p class="text-gray-500 text-sm">
+                    Enforced mandatory multi-factor authentication (MFA) policies for administrative accounts.
+                </p>
+            </div>
+
+            <!-- Item 7 -->
+            <div class="relative">
+                <span class="absolute -left-8 mt-1.5 w-6 h-6 rounded-full border-4 border-white bg-gray-400 shadow-sm"></span>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Version 2.0.0: The Complete Redesign</h2>
+                <p class="text-xs text-gray-400 mb-3">Released on April 02, 2023</p>
+                <p class="text-gray-600 leading-relaxed mb-2">
+                    Welcome to the next generation of our platform. Completely rewritten from the ground up to offer superior speed, flexibility, and a stunning new visual interface designed for modern teams.
+                </p>
+                <p class="text-gray-500 text-sm mb-2">
+                    Overhauled project management paradigms to support modular workflows and custom views.
+                </p>
+                <p class="text-gray-500 text-sm mb-2">
+                    Migrated cloud storage infrastructure for 99.99% guaranteed uptime and faster file retrieval.
+                </p>
+                <p class="text-gray-500 text-sm mb-2">
+                    Comprehensive documentation update to help early adopters transition smoothly.
+                </p>
+                <p class="text-gray-500 text-sm">
+                    Thank you to our beta testers whose incredible feedback shaped this monumental release.
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+</body>
+</html>
