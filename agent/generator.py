@@ -4,6 +4,7 @@ import base64
 import logging
 import os
 import re
+import time
 
 from shared import config
 from shared.images import mime as _mime
@@ -25,6 +26,17 @@ def extract_html(text: str) -> str:
 
 
 _out_of_quota = set()  # Gemini models that hit their daily free-tier limit in this run
+_cooling = {}  # model -> time until which it is skipped (it was overloaded or too slow a moment ago)
+
+
+def _models_to_try() -> list:
+    """Models not out of quota, in the configured order, minus the ones cooling down.
+    If every remaining model is cooling down, try them anyway (the one whose cool-down ends first goes first):
+    a slow answer is better than no page."""
+    left = [m for m in config.GEMINI_MODELS if m not in _out_of_quota]
+    now = time.time()
+    ready = [m for m in left if _cooling.get(m, 0) <= now]
+    return ready or sorted(left, key=lambda m: _cooling.get(m, 0))
 
 
 def _is_daily_quota(e) -> bool:
@@ -91,14 +103,17 @@ def generate(prompt: str, sketch: bytes, prev_html: str = None, screenshot: byte
         text += "\nImage 2 is a screenshot of the CURRENT code rendered.\n\nCURRENT CODE:\n" + prev_html
 
     api_calls, errors = 0, []
-    for model in [m for m in config.GEMINI_MODELS if m not in _out_of_quota]:
+    for model in _models_to_try():
         try:
             api_calls += 1
             out, tokens = _gemini(text, images, model)
+            _cooling.pop(model, None)
             break
         except Exception as e:  # quota, overloaded, model not available, network ...
             if _is_daily_quota(e):
                 _out_of_quota.add(model)  # don't try it again until the process restarts
+            else:  # temporary: skip it for a while instead of waiting on it again for the next page
+                _cooling[model] = time.time() + config.GEMINI_COOLDOWN_S
             log.warning("%s failed (%s) -> trying the next model", model, str(e)[:120])
             if on_event:
                 on_event("model_failed", {"model": model, "why": _why(e)})

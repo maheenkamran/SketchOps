@@ -36,7 +36,14 @@ jobs:
           dvc remote modify origin --local auth basic
           dvc remote modify origin --local user "${{ secrets.DAGSHUB_USER }}"
           dvc remote modify origin --local password "${{ secrets.DAGSHUB_TOKEN }}"
-          dvc pull $(git ls-files '*.dvc')
+          # DagsHub sometimes cuts a download off halfway ("Not enough data to satisfy transfer length header");
+          # a retry only fetches the files that are still missing, and fewer parallel downloads make it rarer
+          for attempt in 1 2 3; do
+            dvc pull -j 4 $(git ls-files '*.dvc') && exit 0
+            echo "dvc pull attempt $attempt failed, retrying in 20 s"
+            sleep 20
+          done
+          exit 1
 
       - name: 2. Data validation
         run: python -m pipeline.validate

@@ -34,6 +34,9 @@ GEMINI_MODELS = os.getenv("GEMINI_MODELS", "gemini-3.5-flash,gemini-3.7-flash,ge
                                            "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",")
 GEMINI_MODEL = GEMINI_MODELS[0]
 GEMINI_TIMEOUT_S = _f("GEMINI_TIMEOUT_S", 150)  # one page normally takes 35-75 s
+# a model that was overloaded (503), too slow (504/timeout) or failed otherwise is skipped for this long,
+# so every page doesn't first wait on the models that are down; it is used again after the cool-down
+GEMINI_COOLDOWN_S = _f("GEMINI_COOLDOWN_S", 600)
 GROQ_VISION_MODEL = os.getenv("GROQ_VISION_MODEL", "qwen/qwen3.8-27b")  # only vision model left on Groq
 # Groq's free tier allows 1000 output tokens/min, too few for a whole page -> off for generation by default
 GROQ_FALLBACK = _b("GROQ_FALLBACK", "0")

@@ -1,0 +1,6 @@
+outs:
+- md5: 3667aac88513008295047257137775b7.dir
+  size: 85881752
+  nfiles: 854
+  hash: md5
+  path: renders_v2

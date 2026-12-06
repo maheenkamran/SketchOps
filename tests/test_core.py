@@ -1,5 +1,6 @@
 """Unit tests for the D1 code. Run:  pytest -q   (mock mode is switched on in conftest.py)"""
 import io
+import time
 
 import pytest
 from PIL import Image
@@ -45,6 +46,7 @@ def test_model_rotation_on_quota(monkeypatch):
     monkeypatch.setattr(config, "MOCK_MODE", False)
     monkeypatch.setattr(config, "GEMINI_MODELS", ["a", "b", "c"])
     monkeypatch.setattr(generator, "_out_of_quota", set())
+    monkeypatch.setattr(generator, "_cooling", {})
     calls = []
 
     def fake_gemini(text, images, model):
@@ -52,14 +54,19 @@ def test_model_rotation_on_quota(monkeypatch):
         if model == "a":
             raise RuntimeError("429 RESOURCE_EXHAUSTED ... GenerateRequestsPerDayPerProjectPerModel-FreeTier")
         if model == "b":
-            raise RuntimeError("503 UNAVAILABLE: high demand")  # temporary -> try again next time
+            raise RuntimeError("503 UNAVAILABLE: high demand")  # temporary -> cool down, retried later
         return "```html\n<html>ok</html>\n```", 10
 
     monkeypatch.setattr(generator, "_gemini", fake_gemini)
     r = generator.generate("p", _png(10, 10))
     assert r["model_used"] == "c" and r["fallback_used"] and r["api_calls"] == 3
     generator.generate("p", _png(10, 10))
-    assert calls == ["a", "b", "c", "b", "c"]  # "a" is out of quota for the day, "b" is retried
+    assert calls == ["a", "b", "c", "c"]  # "a" is out of quota for the day, "b" is cooling down
+
+    generator._cooling["b"] = time.time() - 1  # cool-down over -> "b" is tried again first
+    calls.clear()
+    generator.generate("p", _png(10, 10))
+    assert calls == ["b", "c"]
 
     monkeypatch.setattr(generator, "_out_of_quota", {"a", "b", "c"})
     with pytest.raises(RuntimeError, match="all Gemini models"):
@@ -138,3 +145,17 @@ def test_model_threshold_maps_onto_agent_threshold():
     assert to_agent_scale(0.66, 0.66, 0.75) == pytest.approx(0.75)  # model's pass line = agent's pass line
     assert to_agent_scale(0.0, 0.66, 0.75) == 0.0 and to_agent_scale(1.0, 0.66, 0.75) == pytest.approx(1.0)
     assert to_agent_scale(0.65, 0.66, 0.75) < 0.75 <= to_agent_scale(0.67, 0.66, 0.75)
+
+
+def test_cooling_models_are_still_tried_when_nothing_else_is_left(monkeypatch):
+    from agent import generator
+    from shared import config
+    monkeypatch.setattr(config, "MOCK_MODE", False)
+    monkeypatch.setattr(config, "GEMINI_MODELS", ["a", "b"])
+    monkeypatch.setattr(generator, "_out_of_quota", set())
+    now = time.time()
+    monkeypatch.setattr(generator, "_cooling", {"a": now + 500, "b": now + 100})
+    calls = []
+    monkeypatch.setattr(generator, "_gemini", lambda t, i, m: calls.append(m) or ("<html>ok</html>", 1))
+    assert generator.generate("p", _png(10, 10))["model_used"] == "b"  # its cool-down ends first
+    assert calls == ["b"] and "b" not in generator._cooling             # it worked -> no longer cooling
