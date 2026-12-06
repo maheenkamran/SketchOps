@@ -4,9 +4,10 @@ Three kinds of pair:
   reference  sketch + the real screenshot of its own webpage            label 1 (automatic)
   mismatch   sketch + the real screenshot of ANOTHER webpage            label 0 (automatic)
              the other webpage is picked from the SAME split, so no screenshot is shared between splits
-  agent      sketch + a page our agent built (data/renders)             label from data/labels/render_labels.csv:
+  agent      sketch + a page our agent built                             label from data/labels/render_labels.csv:
              the human label if a person checked it, otherwise Claude's label (label_source says which);
-             "unsure" rows are left out
+             "unsure" rows are left out. Renders of every prompt version in config.RENDER_VERSIONS are used
+             (data/renders for v1, data/renders_v2 for v2 ...); prompt_version says which prompt made the page
 Paths are relative to data/. Writes data/pairs/pairs.csv and reports/pairs.json."""
 import json
 import random
@@ -19,16 +20,16 @@ from shared import config
 DATA = config.ROOT / "data"
 MANIFEST = DATA / "validated" / "manifest.csv"
 SPLIT = DATA / "split" / "webpages.csv"
-RENDERS = DATA / "renders" / "renders.csv"
 LABELS = DATA / "labels" / "render_labels.csv"
 OUT = DATA / "pairs" / "pairs.csv"
 REPORT = config.ROOT / "reports" / "pairs.json"
 
 
-def _row(s, kind, render_path, label, key, label_source="auto"):
+def _row(s, kind, render_path, label, key, label_source="auto", prompt_version=""):
     return dict(pair_id=f"{s.sketch_id}__{kind}__{key}", webpage_id=s.webpage_id, sketch_id=s.sketch_id,
                 sketch_path=f"raw/{s.sketch_path}", render_path=render_path, source=s.source,
-                kind=kind, label=int(label), label_source=label_source, split=s.split)
+                kind=kind, label=int(label), label_source=label_source, split=s.split,
+                prompt_version=prompt_version)
 
 
 def auto_pairs(m, seed, n_mismatch):
@@ -59,13 +60,37 @@ def agreement(lab):
                 if len(both) else None)
 
 
+def read_labels():
+    """The labels file; rows from before prompt versions were tracked are v1."""
+    lab = pd.read_csv(LABELS, dtype=str, keep_default_na=False)
+    if "prompt_version" not in lab:
+        lab["prompt_version"] = "v1"
+    lab["prompt_version"] = lab["prompt_version"].replace("", "v1")
+    return lab
+
+
+def read_renders():
+    """renders.csv of every prompt version, with the folder each render lives in (relative to data/)."""
+    parts = []
+    for v in config.RENDER_VERSIONS:
+        f = DATA / config.render_dir(v) / "renders.csv"
+        if f.exists():
+            r = pd.read_csv(f, dtype=str)[["sketch_id", "round", "render_png"]]
+            parts.append(r.assign(prompt_version=v, render_path=config.render_dir(v) + "/" + r["render_png"]))
+    cols = ["sketch_id", "round", "render_png", "prompt_version", "render_path"]
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)
+
+
 def agent_pairs(m):
-    if not (RENDERS.exists() and LABELS.exists()):
+    if not LABELS.exists():
         return []
-    r = pd.read_csv(RENDERS, dtype=str)[["sketch_id", "round", "render_png"]]
-    lab = final_labels(pd.read_csv(LABELS, dtype=str, keep_default_na=False))
-    r = r.merge(lab[["sketch_id", "round", "label", "label_source"]], on=["sketch_id", "round"]).merge(m, on="sketch_id")
-    return [_row(x, "agent", f"renders/{x.render_png}", x.label, f"r{x.round}", x.label_source)
+    lab = final_labels(read_labels())
+    keys = ["sketch_id", "prompt_version", "round"]
+    r = read_renders().merge(lab[keys + ["label", "label_source"]], on=keys).merge(m, on="sketch_id")
+    # v1 keeps its old pair ids (r1, r2) so earlier runs stay comparable; other versions add theirs (v2r1 ...)
+    return [_row(x, "agent", x.render_path, x.label,
+                 f"r{x.round}" if x.prompt_version == "v1" else f"{x.prompt_version}r{x.round}",
+                 x.label_source, x.prompt_version)
             for x in r.itertuples()]
 
 
@@ -85,8 +110,14 @@ def main():
     pairs.to_csv(OUT, index=False)
     report = pairs.groupby(["split", "kind"])["label"].agg(["count", "mean"]).round(3)
     out = {f"{s}/{k}": dict(n=int(r["count"]), pass_rate=r["mean"]) for (s, k), r in report.iterrows()}
+    agent = pairs[pairs["kind"] == "agent"]
+    for v, g in agent.groupby("prompt_version"):  # how many labelled renders each prompt version contributes
+        out[f"agent_{v}"] = dict(n=len(g), pass_rate=round(float(g["label"].mean()), 3))
     if LABELS.exists():
-        out["render_labels"] = agreement(pd.read_csv(LABELS, dtype=str, keep_default_na=False))
+        lab = read_labels()
+        out["render_labels"] = agreement(lab)
+        for v, g in lab.groupby("prompt_version"):
+            out[f"render_labels_{v}"] = agreement(g)
     REPORT.write_text(json.dumps(out, indent=2))
     print(report)
 

@@ -57,6 +57,13 @@ VIEWPORT_H = _i("VIEWPORT_H", 800)
 
 # ---- prompts / canary ----
 STABLE_PROMPT_VERSION = os.getenv("STABLE_PROMPT_VERSION", "v1")
+# training renders made with each prompt version, each in its own DVC-tracked folder under data/
+RENDER_VERSIONS = ["v1", "v2"]
+
+
+def render_dir(version: str) -> str:
+    """Folder (relative to data/) holding the training renders made with this prompt version."""
+    return "renders" if version == "v1" else f"renders_{version}"
 
 # ---- experiment tracking ----
 # SQLite database, because the MLflow model registry needs a database (plain files are not enough)

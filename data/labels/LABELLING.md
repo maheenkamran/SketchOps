@@ -37,6 +37,13 @@ training. Aim for under 5%.
 4. `reports/pairs.json` → `render_labels` reports how many renders were checked and the **agreement rate**.
    This is the measure of label quality, to be quoted in the report.
 
+## Prompt versions (v1, v2)
+Renders come from different prompt versions (column `prompt_version`). **The rules are the same for every version.**
+v1 pages mostly look like wireframes; v2 pages are finished, realistic websites (colours, real text, images).
+A realistic page with the sketch's layout is a PASS, exactly like a wireframe with that layout. This matters: the
+first scorer was trained almost only on wireframe-like pages and learned to give realistic pages low scores, so the
+v2 labels are what teach it that "realistic" is not "wrong".
+
 ## Notes
 - Judge each round on its own. Don't compare round 1 with round 2.
 - Decide in a few seconds. If you need to think hard, it's probably UNSURE.

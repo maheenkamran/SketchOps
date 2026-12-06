@@ -1,11 +1,16 @@
 """Run the real agent on every validated sketch and save every round's page + screenshot.
-    python -m pipeline.generate_renders [--limit N]
+    python -m pipeline.generate_renders [--version v2] [--limit N]
 This is NOT a dvc.yaml stage: it calls paid/limited LLM APIs, takes hours and is not deterministic.
 Its output is treated like raw data instead: run it once, then `dvc add data/renders` so everyone gets the same renders.
 
 Resumable: a sketch whose folder has summary.json is skipped, so you can stop (Ctrl+C) and restart any time.
 Stops by itself after --max-failures failures in a row (usually the daily API quota is used up; rerun tomorrow).
-Output: data/renders/<sketch_id>/round_<n>.{png,html} + summary.json, and data/renders/renders.csv (one row per round)."""
+Output: data/<render dir>/<sketch_id>/round_<n>.{png,html} + summary.json, and renders.csv there (one row per round).
+The render dir is data/renders for v1 and data/renders_<version> otherwise (config.render_dir), each its own `dvc add`.
+
+The agent runs with the PLACEHOLDER scorer here (always 0.5): every sketch gets a first page and one fix round,
+and the fix round is not steered by the current scorer. Steering it with the trained scorer would teach the next
+scorer its predecessor's mistakes (e.g. rewarding pages that copy the drawing's lines)."""
 import argparse
 import json
 import random
@@ -41,14 +46,16 @@ def write_index(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, help="run at most this many new sketches")
-    ap.add_argument("--out", default=str(config.ROOT / "data" / "renders"))
     ap.add_argument("--version", default=config.STABLE_PROMPT_VERSION, help="prompt version")
+    ap.add_argument("--out", help="output folder (default: data/renders for v1, data/renders_<version> otherwise)")
     ap.add_argument("--max-failures", type=int, default=3)
     a = ap.parse_args()
-    out = config.ROOT / a.out  # a relative path is taken from the repo root; an absolute one is kept as is
+    # a relative --out is taken from the repo root; an absolute one is kept as is
+    out = config.ROOT / (a.out or f"data/{config.render_dir(a.version)}")
 
     if config.MOCK_MODE:
         raise SystemExit("MOCK_MODE=1 would save fake renders; set MOCK_MODE=0 in .env")
+    config.SCORER = "placeholder"  # see the module docstring: the fix round must not chase the current scorer
     m = pd.read_csv(MANIFEST, dtype=str)
     order = sorted(m["sketch_id"])
     random.Random(SEED).shuffle(order)  # random order, so a partial run still covers many different webpages

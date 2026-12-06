@@ -4,6 +4,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from pipeline import featurize, make_pairs, split
+from shared import config
 
 
 # ---- split ----
@@ -191,3 +192,34 @@ def test_out_of_fold_never_sees_its_own_webpage():
     for trained_on, scored in Spy.log:
         assert scored and not (scored & trained_on)  # a page is never scored by a model that trained on it
     assert set().union(*(sc for _, sc in Spy.log)) == set(range(20))  # every page scored once
+
+
+def test_agent_pairs_use_every_prompt_version(tmp_path, monkeypatch):
+    """v1 and v2 renders of the same sketch and round are different pages with their own labels."""
+    from pipeline import make_pairs
+    for v in ("v1", "v2"):
+        d = tmp_path / config.render_dir(v)
+        d.mkdir()
+        pd.DataFrame(dict(sketch_id=["a", "a"], round=["1", "2"],
+                          render_png=["a/round_1.png", "a/round_2.png"])).to_csv(d / "renders.csv", index=False)
+    labels = tmp_path / "labels.csv"
+    pd.DataFrame(dict(sketch_id="a", prompt_version=["v1", "v1", "v2", "v2"], round=["1", "2", "1", "2"],
+                      claude_label=["1", "0", "0", "1"], human_label=["", "", "1", ""])).to_csv(labels, index=False)
+    monkeypatch.setattr(make_pairs, "DATA", tmp_path)
+    monkeypatch.setattr(make_pairs, "LABELS", labels)
+    m = pd.DataFrame(dict(sketch_id=["a"], webpage_id=["w"], sketch_path=["s/a.png"], source=["x"], split=["train"]))
+
+    rows = pd.DataFrame(make_pairs.agent_pairs(m)).set_index("pair_id")
+    assert len(rows) == 4 and rows.index.is_unique
+    assert rows.loc["a__agent__r1", ["prompt_version", "render_path", "label"]].tolist() == ["v1", "renders/a/round_1.png", 1]
+    v2 = rows.loc["a__agent__v2r1"]
+    assert (v2["render_path"], v2["label"], v2["label_source"]) == ("renders_v2/a/round_1.png", 1, "human")
+    assert rows.loc["a__agent__v2r2", "label"] == 1 and rows.loc["a__agent__r2", "label"] == 0
+
+
+def test_labels_without_a_version_column_are_v1(tmp_path, monkeypatch):
+    from pipeline import make_pairs
+    f = tmp_path / "labels.csv"
+    pd.DataFrame(dict(sketch_id=["a"], round=["1"], claude_label=["1"], human_label=[""])).to_csv(f, index=False)
+    monkeypatch.setattr(make_pairs, "LABELS", f)
+    assert make_pairs.read_labels()["prompt_version"].tolist() == ["v1"]

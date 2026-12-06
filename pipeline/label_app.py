@@ -2,7 +2,8 @@
 Claude labels every render first (claude_label + reason). You label it yourself WITHOUT seeing Claude's answer;
 only after your click does the page show Claude's label and whether you agree. That keeps the agreement rate honest.
 Rules: data/labels/LABELLING.md.
-    streamlit run pipeline/label_app.py
+    streamlit run pipeline/label_app.py                      (every prompt version)
+    streamlit run pipeline/label_app.py -- --version v2      (only the renders made with prompt v2)
 Keys: P = pass, F = fail, U = unsure, B = back. Every click is saved at once to data/labels/render_labels.csv
 (column human_label), so you can stop any time and continue later."""
 import argparse
@@ -19,14 +20,15 @@ import streamlit as st  # noqa: E402
 from shared import config  # noqa: E402
 
 DATA = config.ROOT / "data"
-RENDERS = DATA / "renders" / "renders.csv"
 MANIFEST = DATA / "validated" / "manifest.csv"
 RULES = DATA / "labels" / "LABELLING.md"
-COLUMNS = ["sketch_id", "round", "claude_label", "claude_reason", "human_label", "human_labelled_at"]
+KEYS = ["sketch_id", "prompt_version", "round"]  # one render = one sketch, one prompt version, one round
+COLUMNS = ["sketch_id", "prompt_version", "round", "claude_label", "claude_reason", "human_label", "human_labelled_at"]
 NAMES = {"1": "PASS", "0": "FAIL", "unsure": "UNSURE"}
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--labels", default=str(DATA / "labels" / "render_labels.csv"))
+ap.add_argument("--version", choices=config.RENDER_VERSIONS, help="only renders made with this prompt version")
 ap.add_argument("--fail-check", type=int, default=0,
                 help="check N renders Claude marked FAIL, mixed with N it marked PASS (so you still can't guess)")
 ARGS = ap.parse_args(sys.argv[1:])
@@ -34,9 +36,16 @@ LABELS = Path(ARGS.labels)
 
 
 def load_renders():
-    r = pd.read_csv(RENDERS, dtype={"round": str})
+    parts = []
+    for v in ([ARGS.version] if ARGS.version else config.RENDER_VERSIONS):
+        f = DATA / config.render_dir(v) / "renders.csv"
+        if f.exists():
+            r = pd.read_csv(f, dtype={"round": str})
+            parts.append(r.assign(prompt_version=v, render_path=config.render_dir(v) + "/" + r["render_png"]))
+    if not parts:
+        return pd.DataFrame(columns=KEYS + ["render_path", "sketch_path"])
     m = pd.read_csv(MANIFEST, dtype=str)[["sketch_id", "sketch_path"]]
-    r = r.merge(m, on="sketch_id").sort_values(["sketch_id", "round"]).reset_index(drop=True)
+    r = pd.concat(parts, ignore_index=True).merge(m, on="sketch_id").sort_values(KEYS).reset_index(drop=True)
     order = list(range(len(r)))
     random.Random(0).shuffle(order)  # random order, so you don't check one sketch's rounds back to back
     return r.iloc[order].reset_index(drop=True)
@@ -44,38 +53,39 @@ def load_renders():
 
 def load_labels():
     lab = pd.read_csv(LABELS, dtype=str, keep_default_na=False) if LABELS.exists() else pd.DataFrame(columns=COLUMNS)
-    return lab.reindex(columns=COLUMNS, fill_value="")
+    lab = lab.reindex(columns=COLUMNS, fill_value="")
+    lab["prompt_version"] = lab["prompt_version"].replace("", "v1")  # rows from before versions were tracked
+    return lab
 
 
-def save_human(sketch_id, rnd, value):
+def save_human(sketch_id, version, rnd, value):
     """Set human_label for one render (keeping Claude's label), then write the file atomically."""
     lab = load_labels()
-    hit = (lab["sketch_id"] == sketch_id) & (lab["round"] == rnd)
+    hit = (lab["sketch_id"] == sketch_id) & (lab["prompt_version"] == version) & (lab["round"] == rnd)
     now = datetime.datetime.now().isoformat(timespec="seconds")
     if hit.any():
         lab.loc[hit, ["human_label", "human_labelled_at"]] = [value, now]
     else:  # a render Claude has not labelled yet
-        lab = pd.concat([lab, pd.DataFrame([dict(sketch_id=sketch_id, round=rnd, human_label=value,
+        lab = pd.concat([lab, pd.DataFrame([dict(sketch_id=sketch_id, prompt_version=version, round=rnd, human_label=value,
                                                  human_labelled_at=now)])]).reindex(columns=COLUMNS, fill_value="")
     LABELS.parent.mkdir(parents=True, exist_ok=True)
     tmp = LABELS.with_suffix(".tmp")
-    lab.sort_values(["sketch_id", "round"]).to_csv(tmp, index=False)
+    lab.sort_values(KEYS).to_csv(tmp, index=False)
     tmp.replace(LABELS)
 
 
 st.set_page_config(page_title="Check render labels", layout="wide")
 renders = load_renders()
-lab = load_labels().set_index(["sketch_id", "round"])
-get = lambda r, col: lab[col].get((r["sketch_id"], r["round"]), "")  # noqa: E731
+lab = load_labels().set_index(KEYS)
+get = lambda r, col: lab[col].get((r["sketch_id"], r["prompt_version"], r["round"]), "")  # noqa: E731
 todo = [i for i, r in renders.iterrows() if not get(r, "human_label")]
 if ARGS.fail_check:  # only unchecked Claude-fails plus the same number of unchecked Claude-passes, in random order
     if "check_keys" not in st.session_state:  # pick the list ONCE per session, so it doesn't shrink after each click
         fails = [i for i in todo if get(renders.iloc[i], "claude_label") == "0"][:ARGS.fail_check]
         passes = [i for i in todo if get(renders.iloc[i], "claude_label") == "1"][:len(fails)]
-        st.session_state.check_keys = [(renders.iloc[i]["sketch_id"], renders.iloc[i]["round"])
-                                       for i in sorted(fails + passes)]
+        st.session_state.check_keys = [tuple(renders.iloc[i][KEYS]) for i in sorted(fails + passes)]
     keys = st.session_state.check_keys
-    renders = renders.set_index(["sketch_id", "round"]).loc[keys].reset_index()
+    renders = renders.set_index(KEYS).loc[keys].reset_index()
     todo = [i for i, r in renders.iterrows() if not get(r, "human_label")]
 if len(renders) == 0:
     st.success("Nothing left to check.")
@@ -88,7 +98,7 @@ st.session_state.i = min(st.session_state.i, len(renders) - 1)  # never point pa
 
 def label_and_next(value):
     r = renders.iloc[st.session_state.i]
-    save_human(r["sketch_id"], r["round"], value)
+    save_human(r["sketch_id"], r["prompt_version"], r["round"], value)
     st.session_state.just_did = (st.session_state.i, value)
     later = [i for i in todo if i > st.session_state.i]
     st.session_state.i = later[0] if later else st.session_state.i
@@ -130,7 +140,8 @@ if not todo:
 
 r = renders.iloc[st.session_state.i]
 mine = get(r, "human_label")
-st.markdown(f"**{st.session_state.i + 1} / {len(renders)}** · `{r['sketch_id']}` · round {r['round']} · "
+st.markdown(f"**{st.session_state.i + 1} / {len(renders)}** · `{r['sketch_id']}` · prompt {r['prompt_version']} · "
+            f"round {r['round']} · "
             f"your label: **{NAMES.get(mine, 'not labelled yet')}**")
 if (mine or show) and get(r, "claude_label"):
     st.caption(f"Claude: {NAMES[get(r, 'claude_label')]} — {get(r, 'claude_reason')}")
@@ -146,4 +157,4 @@ left, right = st.columns(2)
 left.markdown("**Sketch**")
 left.image(str(DATA / "raw" / r["sketch_path"]), use_container_width=True)
 right.markdown("**Agent's page**")
-right.image(str(DATA / "renders" / r["render_png"]), use_container_width=True)
+right.image(str(DATA / r["render_path"]), use_container_width=True)

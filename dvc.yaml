@@ -30,6 +30,7 @@ stages:
       - data/validated/manifest.csv
       - data/split/webpages.csv
       - data/renders/renders.csv
+      - data/renders_v2/renders.csv
       - data/labels/render_labels.csv
     params:
       - pairs
@@ -47,6 +48,7 @@ stages:
       - data/pairs/pairs.csv
       - data/raw/sketch2code
       - data/renders
+      - data/renders_v2
     params:
       - featurize
     outs:
