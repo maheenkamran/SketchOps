@@ -1,9 +1,9 @@
-# Self-hosted Langfuse v2.   cd ops/langfuse && docker compose up -d   ->  http://localhost:3001
 services:
   langfuse:
     image: langfuse/langfuse:2
-    depends_on: [db]
-    ports: ["3001:3000"]
+    restart: on-failure
+    depends_on: [ db ]
+    ports: [ "3001:3000" ]
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/langfuse
       NEXTAUTH_URL: http://localhost:3001
@@ -16,6 +16,6 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: langfuse
-    volumes: [langfuse_db:/var/lib/postgresql/data]
+    volumes: [ langfuse_db:/var/lib/postgresql/data ]
 volumes:
   langfuse_db:
