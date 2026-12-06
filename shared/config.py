@@ -59,7 +59,9 @@ VIEWPORT_W = _i("VIEWPORT_W", 1280)  # desktop webpage, same as the Sketch2Code 
 VIEWPORT_H = _i("VIEWPORT_H", 800)
 
 # ---- prompts / canary ----
-STABLE_PROMPT_VERSION = os.getenv("STABLE_PROMPT_VERSION", "v1")
+# v2 since 6 Dec 2026: realistic pages, 96% of v2 renders keep the sketch's layout (v1: 93%), and scorer v4 rates them
+# fairly (v1 fix rounds pushed pages towards wireframe copies, which the old scorer rewarded)
+STABLE_PROMPT_VERSION = os.getenv("STABLE_PROMPT_VERSION", "v2")
 # training renders made with each prompt version, each in its own DVC-tracked folder under data/
 RENDER_VERSIONS = ["v1", "v2"]
 

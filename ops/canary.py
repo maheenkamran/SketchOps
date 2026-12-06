@@ -10,12 +10,14 @@ import sys
 import threading
 from pathlib import Path
 
+from shared import config
+
 PATH = Path(os.getenv("CANARY_STATE", "data/canary_state.json"))
 _lock = threading.Lock()
 
 
 def _default():
-    return {"stable": os.getenv("STABLE_PROMPT_VERSION", "v1"), "candidate": None, "fraction": 0.10,
+    return {"stable": config.STABLE_PROMPT_VERSION, "candidate": None, "fraction": 0.10,
             "min_samples": 10, "tolerance": 0.10, "promote_samples": 50, "stats": {}, "log": []}
 
 

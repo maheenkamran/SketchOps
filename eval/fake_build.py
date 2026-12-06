@@ -5,8 +5,9 @@ import zlib
 
 
 def build(sketch: bytes, prompt_version: str = "v1") -> dict:
-    # zlib.crc32 (not hash()) so the same sketch gives the same fake result in every run
-    rnd = random.Random(zlib.crc32(sketch[:64] + prompt_version.encode()))
+    # zlib.crc32 (not hash()) so the same sketch gives the same fake result in every run. Seeded on the sketch only,
+    # not the version name: renaming a prompt (v1 -> v2) must not change the fake result, only "bad" may
+    rnd = random.Random(zlib.crc32(sketch[:64]))
     p = 0.40 if "bad" in prompt_version else 0.85
     ok = rnd.random() < p
     rounds = rnd.randint(1, 2) if ok else rnd.randint(3, 4)

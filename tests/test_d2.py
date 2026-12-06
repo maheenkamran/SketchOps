@@ -18,9 +18,10 @@ def test_canary_rollback(tmp_path, monkeypatch):
     monkeypatch.setenv("CANARY_STATE", str(tmp_path / "c.json"))
     import ops.canary as c
     importlib.reload(c)
-    c.set_candidate("v2")
+    stable = c._default()["stable"]  # whatever STABLE_PROMPT_VERSION is
+    c.set_candidate("candidate")
     for _ in range(30):
-        c.record_result("v1", True)
+        c.record_result(stable, True)
     for _ in range(10):
-        c.record_result("v2", False)
+        c.record_result("candidate", False)
     assert json.loads((tmp_path / "c.json").read_text())["candidate"] is None  # rolled back
