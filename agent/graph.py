@@ -31,19 +31,29 @@ class State(TypedDict, total=False):
 
 
 def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], float],
-              trace_id: str, prompt_version: str) -> State:
+              trace_id: str, prompt_version: str, on_progress: Optional[Callable] = None) -> State:
+    """on_progress(event, data), if given, is called as the loop advances: round_start, model_failed,
+    round_done (with score and screenshot). Used by the API to show live progress; errors in it are ignored."""
     t0 = time.time()
+
+    def tell(event, data):
+        if on_progress:
+            try:
+                on_progress(event, data)
+            except Exception as e:
+                log.warning("progress callback failed: %s", e)
     gov = Governance(config.MAX_ROUNDS, config.MIN_IMPROVEMENT, config.BUILD_TIMEOUT_S)
     timing = {"round_start": t0}
 
     def n_generate(s: State):
         timing["round_start"] = time.time()
+        tell("round_start", {"round": s.get("round", 0) + 1, "fixing": s.get("round", 0) > 0})
         if s.get("round", 0) == 0:
             prompt, prev, shot = prompts["generate"], None, None
         else:
             prompt = prompts["fix"].replace("{score}", f"{s['score']:.2f}")
             prev, shot = s["html"], s.get("screenshot")
-        r = generate(prompt, sketch, prev, shot)
+        r = generate(prompt, sketch, prev, shot, on_event=tell)
         return {"html": r["html"], "model_used": r["model_used"],
                 "api_calls": s.get("api_calls", 0) + r["api_calls"],
                 "tokens": s.get("tokens", 0) + r.get("tokens", 0),
@@ -77,6 +87,8 @@ def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], f
             out["stop_reason"] = "accepted"
         else:
             out["stop_reason"] = gov.should_stop(rounds, scores, time.time() - t0) or ""
+        tell("round_done", {"round": rounds, "score": sc, "model": s.get("model_used", ""),
+                            "screenshot": shot, "stop_reason": out["stop_reason"]})
         trace_round(trace_id=trace_id, round_no=rounds, prompt_version=prompt_version,
                     model=s.get("model_used", ""), html=s["html"], score=sc,
                     latency_s=round_latency,

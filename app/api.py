@@ -19,6 +19,7 @@ log = logging.getLogger("api")
 app = FastAPI(title="SketchOps API")
 JOBS: dict = {}  # in-memory; fine for a course project
 SHOTS: dict = {}  # job_id -> PNG of the best round
+ROUND_SHOTS: dict = {}  # job_id -> {round: PNG}, for the attempts timeline (at most MAX_ROUNDS per build)
 monitor = DriftMonitor.load()  # compares live requests with the training reference (monitoring/reference.json)
 
 
@@ -63,19 +64,51 @@ def _load_scorer():
     return int(trained_score.load()["version"])
 
 
+def _progress(job_id: str):
+    """Callback for build(): keeps the job record up to date while the agent works (what the UI polls)."""
+    job = JOBS[job_id]
+
+    def on_progress(event: str, data: dict):
+        t = round(time.time() - job["started_at"], 1)
+        if event == "round_start":
+            job["_skipped"] = []  # AI models that failed during this round
+            job["activity"] = (f"Round {data['round']}: fixing the page using the scorer's feedback" if data["fixing"]
+                               else "Round 1: the AI is writing the page from your sketch")
+        elif event == "model_failed":
+            job.setdefault("_skipped", []).append(f"{data['model']} {data['why']}")
+            job["activity"] = f"AI model {data['model']} {data['why']}, switching to the next one"
+        elif event == "round_done":
+            job["rounds"] = data["round"]
+            job.setdefault("scores", []).append(round(data["score"], 4))
+            if data.get("screenshot"):
+                SHOTS[job_id] = data["screenshot"]  # latest round, so the UI can show it before the build ends
+                ROUND_SHOTS.setdefault(job_id, {})[data["round"]] = data["screenshot"]
+                job["shot_round"] = data["round"]
+            job.setdefault("attempts", []).append({
+                "round": data["round"], "score": round(data["score"], 4), "model": data.get("model", ""),
+                "decision": data.get("stop_reason") or "retry",  # retry / accepted / timeout / max_rounds / ...
+                "skipped_models": job.pop("_skipped", []), "has_screenshot": bool(data.get("screenshot"))})
+            job["activity"] = f"Round {data['round']} scored {data['score']:.0%}"
+        job.setdefault("events", []).append({"t": t, "event": event, "text": job.get("activity", "")})
+    return on_progress
+
+
 def run_job(job_id: str, sketch: bytes):
-    JOBS[job_id]["status"] = "running"
+    JOBS[job_id].update(status="running", started_at=time.time(), activity="Starting", scores=[], events=[],
+                        attempts=[])
     version = pick_prompt_version()
     JOBS[job_id]["prompt_version"] = version
     try:
-        res = build(sketch, version, explain=True)
+        res = build(sketch, version, explain=True, on_progress=_progress(job_id))
     except Exception as e:
         log.exception("build crashed")
         res = dict(success=False, rounds=0, latency_s=0, api_calls=0, error=str(e), score=0.0)
+    JOBS[job_id].pop("_skipped", None)
     metrics.record(res)
     shot = res.pop("screenshot", None)  # bytes: keep out of the JSON job record
     if shot:
-        SHOTS[job_id] = shot
+        SHOTS[job_id] = shot  # the best round replaces the live preview
+        JOBS[job_id]["shot_round"] = res.get("best_round")
     _observe(sketch, res.get("explanation"))
     record_result(version, bool(res.get("success")))
     job = JOBS[job_id]
@@ -93,6 +126,25 @@ def run_job(job_id: str, sketch: bytes):
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/status")
+def status():
+    """Small system summary for the UI sidebar: champion model, drift monitor verdict, builds so far."""
+    try:
+        from scoring import trained_score
+        version = trained_score._cache.get("version")  # only if already loaded: never block the UI on MLflow
+    except Exception:
+        version = None
+    d = monitor.status()
+    counts = {}
+    for j in JOBS.values():
+        counts[j.get("status", "?")] = counts.get(j.get("status", "?"), 0) + 1
+    return {"model_version": int(version) if version else None,
+            "drift": {"enabled": d["enabled"], "detected": d["detected"],
+                      "samples": max((v["n"] for v in d["variables"].values()), default=0),
+                      "needed": d["min_samples"]},
+            "builds": counts}
 
 
 @app.post("/builds")
@@ -165,6 +217,15 @@ def get_screenshot(job_id: str):
     if job_id not in SHOTS:
         raise HTTPException(404, "no screenshot")
     return Response(SHOTS[job_id], media_type="image/png")
+
+
+@app.get("/builds/{job_id}/rounds/{round_no}/screenshot")
+def get_round_screenshot(job_id: str, round_no: int):
+    """The screenshot of one attempt (the attempts timeline in the UI)."""
+    shot = ROUND_SHOTS.get(job_id, {}).get(round_no)
+    if shot is None:
+        raise HTTPException(404, "no screenshot for this round")
+    return Response(shot, media_type="image/png")
 
 
 @app.get("/builds/{job_id}/qr")

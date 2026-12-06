@@ -18,12 +18,12 @@ def _score_fn():
     return score
 
 
-def build(sketch: bytes, prompt_version: str = None, explain: bool = False) -> dict:
+def build(sketch: bytes, prompt_version: str = None, explain: bool = False, on_progress=None) -> dict:
     prompt_version = prompt_version or config.STABLE_PROMPT_VERSION
     t0 = time.time()
     prompts = get_prompt(prompt_version)
     trace_id = start_trace(prompt_version)
-    st = run_agent(sketch, prompts, _score_fn(), trace_id, prompt_version)
+    st = run_agent(sketch, prompts, _score_fn(), trace_id, prompt_version, on_progress=on_progress)
     best = max(st.get("best_score", 0.0), 0.0)
     result = dict(
         html=st.get("best_html", st.get("html", "")),

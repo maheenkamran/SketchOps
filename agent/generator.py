@@ -64,8 +64,22 @@ def _groq(text, images):
     return r.choices[0].message.content, getattr(r.usage, "total_tokens", 0) or 0
 
 
-def generate(prompt: str, sketch: bytes, prev_html: str = None, screenshot: bytes = None) -> dict:
-    """Returns dict(html, model_used, api_calls, fallback_used, tokens)."""
+def _why(e) -> str:
+    """A short, human reason for a failed model call (shown live in the UI)."""
+    s = str(e)
+    if _is_daily_quota(e) or "RESOURCE_EXHAUSTED" in s:
+        return "out of free quota"
+    if "503" in s or "UNAVAILABLE" in s:
+        return "busy right now"
+    if "timed out" in s.lower() or "timeout" in s.lower():
+        return "took too long to answer"
+    return "error"
+
+
+def generate(prompt: str, sketch: bytes, prev_html: str = None, screenshot: bytes = None,
+             on_event=None) -> dict:
+    """Returns dict(html, model_used, api_calls, fallback_used, tokens).
+    on_event(event, data), if given, is told when a model fails and the next one is tried (for live progress)."""
     if config.MOCK_MODE:
         return dict(html=MOCK_HTML, model_used="mock", api_calls=1, fallback_used=False, tokens=0)
 
@@ -86,6 +100,8 @@ def generate(prompt: str, sketch: bytes, prev_html: str = None, screenshot: byte
             if _is_daily_quota(e):
                 _out_of_quota.add(model)  # don't try it again until the process restarts
             log.warning("%s failed (%s) -> trying the next model", model, str(e)[:120])
+            if on_event:
+                on_event("model_failed", {"model": model, "why": _why(e)})
             errors.append(f"{model}: {str(e)[:80]}")
     else:  # no Gemini model worked
         if not config.GROQ_FALLBACK:
