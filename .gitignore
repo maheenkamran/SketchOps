@@ -19,5 +19,5 @@ sandbox/vendor/
 docker_results/
 
 data/canary_state.json
-
+data/canary_demo.json
 .vscode/
