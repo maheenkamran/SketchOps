@@ -32,8 +32,8 @@ class State(TypedDict, total=False):
 
 def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], float],
               trace_id: str, prompt_version: str, on_progress: Optional[Callable] = None) -> State:
-    """on_progress(event, data), if given, is called as the loop advances: round_start, model_failed,
-    round_done (with score and screenshot). Used by the API to show live progress; errors in it are ignored."""
+    """on_progress(event, data), if given, is called as the loop advances: round_start, model_try, model_failed,
+    render_start, score_start, round_done (with score and screenshot). Used by the API to show live progress; errors in it are ignored."""
     t0 = time.time()
 
     def tell(event, data):
@@ -60,6 +60,7 @@ def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], f
                 "fallback_used": s.get("fallback_used", False) or r["fallback_used"]}
 
     def n_render(s: State):
+        tell("render_start", {"round": s.get("round", 0) + 1})
         try:
             return {"screenshot": render(s["html"])}
         except Exception as e:
@@ -67,6 +68,7 @@ def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], f
             return {"screenshot": None}
 
     def n_score(s: State):
+        tell("score_start", {"round": s.get("round", 0) + 1})
         shot = s.get("screenshot")
         sc = 0.0
         if shot:

@@ -11,6 +11,9 @@ def test_agent_reports_each_round():
     done = [d for e, d in events if e == "round_done"]
     assert [d["round"] for d in done] == list(range(1, r["rounds"] + 1))
     assert all("score" in d and "screenshot" in d for d in done)
+    # every round goes write -> render -> score -> done, so the UI's loop diagram follows the real steps
+    steps = [e for e in names if e in ("round_start", "render_start", "score_start", "round_done")]
+    assert steps == ["round_start", "render_start", "score_start", "round_done"] * r["rounds"]
 
 
 def test_a_broken_progress_callback_does_not_break_the_build():
@@ -32,6 +35,8 @@ def test_api_job_shows_progress_and_status(monkeypatch):
     assert job["status"] in ("done", "failed")
     assert len(job["scores"]) == job["rounds"] and job["events"] and job["activity"]
     assert any(e["event"] == "round_done" for e in job["events"])
+    assert job["stage"] == "done" and not any(k.startswith("_") for k in job)
+    assert {"render_start", "score_start"} <= {e["event"] for e in job["events"]}
 
     s = TestClient(api.app).get("/status").json()
     assert s["builds"] == {job["status"]: 1}

@@ -91,7 +91,8 @@ def _why(e) -> str:
 def generate(prompt: str, sketch: bytes, prev_html: str = None, screenshot: bytes = None,
              on_event=None) -> dict:
     """Returns dict(html, model_used, api_calls, fallback_used, tokens).
-    on_event(event, data), if given, is told when a model fails and the next one is tried (for live progress)."""
+    on_event(event, data), if given, is told which model is asked (model_try) and when one fails and the next one
+    is tried (model_failed), for live progress."""
     if config.MOCK_MODE:
         return dict(html=MOCK_HTML, model_used="mock", api_calls=1, fallback_used=False, tokens=0)
 
@@ -104,6 +105,8 @@ def generate(prompt: str, sketch: bytes, prev_html: str = None, screenshot: byte
 
     api_calls, errors = 0, []
     for model in _models_to_try():
+        if on_event:
+            on_event("model_try", {"model": model})
         try:
             api_calls += 1
             out, tokens = _gemini(text, images, model)

@@ -44,8 +44,8 @@ st.set_page_config(page_title="SketchOps", page_icon="✏️", layout="wide")
 ss = st.session_state
 
 
-DEMO = Path(__file__).parent / "demo"  # a saved real build, replayed by the Demo button (no API calls, no credits)
-DEMO_SECS = 12  # how long the replayed build "runs" before the result appears
+DEMO = Path(os.getenv("DEMO_DIR") or Path(__file__).parent / "demo")  # a saved build that ▶ Demo replays
+DEMO_STEP = 9  # seconds per replayed attempt: write, render, score, decide
 
 
 class _Saved:
@@ -63,17 +63,63 @@ class _Saved:
             raise requests.HTTPError(f"{self.status_code}", response=self)
 
 
+def demo_script(j):
+    """The saved build's steps on a timer, the way the API reports a live one: [(second, event, data)].
+    Each attempt: write (asking the model, skipped models) -> render -> score -> decide."""
+    steps, t = [], 0.0
+    for a in j["attempts"]:
+        n, fixing = a["round"], a["round"] > 1
+        steps.append((t, "round_start", dict(round=n, fixing=fixing)))
+        for k, m in enumerate(a.get("skipped_models") or []):
+            steps += [(t + .3 + k, "model_try", dict(round=n, model=m.split()[0])),
+                      (t + .9 + k, "model_failed", dict(round=n, text=m))]
+        steps.append((t + .4 + len(a.get("skipped_models") or []), "model_try", dict(round=n, model=a["model"])))
+        steps += [(t + DEMO_STEP * .5, "render_start", dict(round=n)), (t + DEMO_STEP * .7, "score_start", dict(round=n)),
+                  (t + DEMO_STEP * .9, "round_done", dict(round=n, attempt=a))]
+        t += DEMO_STEP
+    return steps, t + 1.5  # the result appears shortly after the last decision
+
+
 def demo_job():
-    """The saved build as the API would report it right now: running for DEMO_SECS, then done."""
+    """The saved build as the API would report it right now: each attempt goes through its steps, then done."""
     import json
     j = json.loads((DEMO / "job.json").read_text())
+    steps, total = demo_script(j)
     elapsed = time.time() - ss.get("started", 0)
-    if elapsed >= DEMO_SECS:
-        return j
-    shown = j["attempts"][:int(elapsed / DEMO_SECS * (len(j["attempts"]) + 1))]  # attempts appear one by one
-    return dict(status="running", attempts=shown, scores=[a["score"] for a in shown], threshold=j["threshold"],
-                activity=f"Round {len(shown) + 1}: the AI is writing the page from your sketch" if not shown
-                else f"Round {shown[-1]['round']} scored {pct(shown[-1]['score'])}")
+    job = dict(status="running", attempts=[], scores=[], threshold=j["threshold"], events=[], stage="write",
+               activity="Starting")
+    fixing = False
+    for t, ev, d in steps:
+        if t > elapsed:
+            break
+        n = d["round"]
+        if ev == "round_start":
+            fixing = d["fixing"]
+            job["stage"] = "fix" if fixing else "write"
+            line = (f"Round {n}: fixing the page using the scorer's feedback" if fixing
+                    else "Round 1: the AI is writing the page from your sketch")
+        elif ev == "model_try":
+            line = f"Round {n}: asking {d['model']} to {'fix' if fixing else 'write'} the page"
+        elif ev == "model_failed":
+            line = f"AI model {d['text']}, switching to the next one"
+        elif ev == "render_start":
+            job["stage"], line = "render", f"Round {n}: rendering the page in a browser and taking a screenshot"
+        elif ev == "score_start":
+            job["stage"], line = "score", f"Round {n}: the scorer compares the screenshot with your sketch"
+        else:
+            a = d["attempt"]
+            job["stage"] = "decide"
+            job["attempts"].append(a)
+            job["scores"].append(a["score"])
+            line = f"Round {n} scored {pct(a['score'])}" + {"retry": ": below the pass mark, the agent will fix it",
+                                                           "accepted": ": passed, page accepted"}.get(a["decision"],
+                                                                                                       ": stopping here")
+        if ev in ("round_start", "render_start", "score_start", "model_failed", "round_done"):
+            job["activity"] = line
+        job["events"].append(dict(t=round(t, 1), event=ev, round=n, text=line))
+    if elapsed >= total:
+        return {**j, "events": job["events"], "stage": "done"}
+    return job
 
 
 def demo_get(path):
@@ -444,6 +490,78 @@ SKELETON_CSS = """<style>
 .gcur span {margin-top: 14px; padding: 2px 8px; border-radius: 6px; font-size: .75rem; font-weight: 700;
     white-space: nowrap; background: var(--c); color: var(--i);}
 @media (prefers-reduced-motion: reduce) {.gb {animation: none; opacity: 1;} .gcur {display: none;}}
+/* live agent panel: loop diagram (step glows), score meter (slides + counts up), agent log (lines slide in) */
+.loopwrap {border: 1px solid var(--line); border-radius: 14px; padding: 10px 18px 0; background: rgba(20,20,20,.55);
+    max-width: 980px; margin: 0 auto 4px;}
+.loop {width: 100%; height: auto; display: block; overflow: visible;}
+.loop .box {fill: rgba(128,128,128,.10); stroke: rgba(160,160,160,.45); stroke-width: 1.5; transition: all .4s;}
+.loop .nm {fill: currentColor; font-weight: 700; font-size: 14px; text-anchor: middle; opacity: .55;}
+.loop .sb {fill: currentColor; font-size: 10.5px; text-anchor: middle; opacity: .4;}
+.loop .node.past .box {stroke: var(--accent); fill: rgba(163,230,53,.07);}
+.loop .node.past .nm {opacity: .85;}
+.loop .node.on .box {stroke: var(--accent); stroke-width: 2.2; fill: rgba(163,230,53,.22);}
+.loop .node.on .nm, .loop .node.on .sb {opacity: 1;}
+.loop .node.on .nm {fill: var(--accent);}
+.loop .ring {fill: none; stroke: var(--accent); stroke-width: 2; transform-box: fill-box; transform-origin: center;
+    animation: ring 1.6s ease-out infinite;}
+@keyframes ring {from {transform: scale(1); opacity: .8;} to {transform: scale(1.22, 1.5); opacity: 0;}}
+.loop .node.on .box {animation: breathe 1.6s ease-in-out infinite;}
+@keyframes breathe {50% {fill: rgba(163,230,53,.34);}}
+.loop .node.live .box {fill: transparent; stroke-dasharray: 4 4;}
+.loop .node.live.on .box {fill: var(--accent); stroke-dasharray: none; animation: none;}
+.loop .node.live.on .nm {fill: var(--accent-ink); opacity: 1;}
+.loop .edge {fill: none; stroke: rgba(160,160,160,.45); stroke-width: 2;}
+.loop .edge.past {stroke: var(--accent); opacity: .6;}
+.loop .edge.flow {stroke: var(--accent); stroke-dasharray: 6 6; animation: flow .6s linear infinite;}
+@keyframes flow {to {stroke-dashoffset: -12;}}
+.loop .fixpath {stroke-dasharray: 5 6;}
+.loop .fixpath.flow {stroke-width: 2.5;}
+.loop .ahd {fill: rgba(160,160,160,.7);}
+.loop .fixlbl {fill: currentColor; font-size: 12px; text-anchor: middle; opacity: .45;}
+.loop .fixlbl.on {fill: var(--accent); opacity: 1; font-weight: 700; animation: blink 1.2s ease-in-out infinite;}
+@keyframes blink {50% {opacity: .55;}}
+.loop .runner {display: none; fill: var(--accent); filter: drop-shadow(0 0 6px rgba(163,230,53,.9));}
+@supports (offset-path: path("M0 0")) {
+  .loop .runner {display: block; offset-path: path("M482 76 C482 150, 68 150, 68 80");
+      animation: run 1.8s cubic-bezier(.45,0,.55,1) infinite;}}
+@keyframes run {from {offset-distance: 0%;} to {offset-distance: 100%;}}
+@property --n {syntax: "<integer>"; inherits: false; initial-value: 0;}
+.meter {position: relative; height: 44px; margin: 6px 0 8px; border-radius: 999px; overflow: hidden;
+    border: 1.5px solid var(--line); background: rgba(128,128,128,.08);}
+.meter-fill {position: absolute; inset: 0 auto 0 0; width: var(--to); border-radius: 999px;
+    background: linear-gradient(90deg, rgba(251,191,36,.25), rgba(251,191,36,.55));}
+.meter.ok .meter-fill {background: linear-gradient(90deg, rgba(163,230,53,.25), rgba(163,230,53,.6));}
+.meter.ok {border-color: var(--accent);} .meter.low {border-color: rgba(251,191,36,.6);}
+.meter.anim .meter-fill {animation: grow 1.3s cubic-bezier(.3,.7,.3,1) both;}
+@keyframes grow {from {width: var(--from);} to {width: var(--to);}}
+.meter-mark {position: absolute; top: 0; bottom: 0; border-left: 2px dashed rgba(220,220,220,.7);}
+.meter-num {position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-weight: 800;
+    font-size: 1.15rem; counter-reset: n var(--b);}
+.meter-num::after {content: counter(n) "% match";}
+.meter.anim .meter-num {animation: count 1.3s cubic-bezier(.3,.7,.3,1) both;}
+@keyframes count {from {--n: var(--a);} to {--n: var(--b);}}
+.meter-pm {position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: .85rem; opacity: .8;}
+.meter.wait .meter-txt {position: absolute; left: 16px; top: 50%; transform: translateY(-50%); opacity: .7;}
+.meter.ok.anim {animation: pass-glow 1.6s ease-out 1.1s both;}
+@keyframes pass-glow {0% {box-shadow: 0 0 0 0 rgba(163,230,53,.6);} 100% {box-shadow: 0 0 0 14px rgba(163,230,53,0);}}
+.chips {font-size: .85rem; opacity: .9;}
+.chip {padding: 1px 8px; border-radius: 99px; font-weight: 700;}
+.chip.ok {background: rgba(163,230,53,.2); color: var(--accent);} .chip.low {background: rgba(251,191,36,.16); color: var(--warn);}
+.feed {font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; line-height: 1.55;
+    border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: rgba(10,10,10,.6);
+    min-height: 150px;}
+.feed-head {font-family: "Space Grotesk", system-ui, sans-serif; font-weight: 700; font-size: .85rem;
+    margin-bottom: 6px; opacity: .75; letter-spacing: .04em; text-transform: uppercase;}
+.fl {opacity: .8; padding-left: 3.2em; text-indent: -3.2em;}  /* wrapped lines line up after the time */
+.fl .ft {opacity: .5; margin-right: 10px;}
+.fl.ok {color: var(--accent); opacity: 1;} .fl.warn {color: var(--warn);}
+.fl.new {animation: line-in .45s ease-out var(--d) both;}
+@keyframes line-in {from {opacity: 0; transform: translateX(-12px);} to {opacity: .8; transform: none;}}
+.fl.cur {opacity: 1;}
+.fl.cur::after {content: "▍"; margin-left: 4px; color: var(--accent); animation: caret 1s steps(1) infinite;}
+@keyframes caret {50% {opacity: 0;}}
+.live-time {font-size: .85rem; opacity: .75; margin: 2px 0 6px;}
+@media (prefers-reduced-motion: reduce) {.loop *, .meter *, .meter, .fl {animation: none !important;}}
 /* result card: "Ready" + rounded stat boxes on the left, QR with its buttons on the right */
 .ready {font-size: 2.2rem; font-weight: 800; line-height: 1.1; margin: 2px 0 4px; color: var(--accent);}
 .ready.warn {color: var(--warn);}
@@ -542,14 +660,79 @@ def ghost(note: str, label: str = "Agent"):
 </div><p class="frame-note">{note}</p>"""
 
 
-def ghost_label(activity: str) -> str:
-    """Short words for the cursor's name tag, from the API's progress text."""
-    a = (activity or "").lower()
-    if "scor" in a or "check" in a:
-        return "Agent · checking"
-    if "fix" in a or "improv" in a or "revis" in a:
-        return "Agent · fixing"
-    return "Agent · building" if a and "queue" not in a else "Agent · starting"
+def ghost_label(stage: str) -> str:
+    """Short words for the lead cursor's name tag, from the step the agent is on."""
+    return "Agent · " + {"write": "building", "fix": "fixing", "render": "rendering", "score": "checking",
+                         "decide": "deciding"}.get(stage or "", "starting")
+
+
+LOOP_STEPS = [("write", "Write page", "Gemini"), ("render", "Render", "Playwright"),
+              ("score", "Score", "trained scorer"), ("decide", "Decide", "pass mark?")]
+
+
+def loop_diagram(stage: str, rnd: int, max_rounds: int = 4):
+    """The agent loop as a diagram: the step it is on glows, finished steps of this round are outlined, and on a
+    fix round a dot runs along the Fix arrow from Decide back to Write. Drawn from the API's real stage."""
+    idx = {"write": 0, "fix": 0, "render": 1, "score": 2, "decide": 3, "done": 4}.get(stage, 0)
+    nodes, edges = [], []
+    for i, (key, name, sub) in enumerate(LOOP_STEPS):
+        x = 12 + i * 142
+        cls = "on" if i == idx else "past" if i < idx else ""
+        ring = f'<rect class="ring" x="{x}" y="22" width="112" height="52" rx="14"/>' if i == idx else ""
+        nodes.append(f'<g class="node {cls}">{ring}<rect class="box" x="{x}" y="22" width="112" height="52" rx="14"/>'
+                     f'<text x="{x + 56}" y="45" class="nm">{name}</text>'
+                     f'<text x="{x + 56}" y="62" class="sb">{sub}</text></g>')
+        if i < 3:
+            flow = " flow" if i + 1 == idx else (" past" if i + 1 < idx else "")
+            edges.append(f'<path class="edge{flow}" d="M{x + 114} 48 L{x + 140} 48" marker-end="url(#ah)"/>')
+    live = "on" if idx == 4 else ""
+    fixing = stage == "fix"
+    fix_cls = "edge fixpath" + (" flow" if fixing else "")
+    label = f"Fix: round {rnd} of {max_rounds}" if fixing else "Fix (below the pass mark)"
+    dot = '<circle class="runner" r="5"/>' if fixing else ""
+    return f"""<div class="loopwrap"><svg class="loop" viewBox="0 0 668 172" aria-label="agent loop">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 0 L10 5 L0 10 z" class="ahd"/></marker></defs>
+{''.join(edges)}
+<path class="edge{' past' if idx == 4 else ''}" d="M552 48 L578 48" marker-end="url(#ah)"/>
+<g class="node live {live}"><rect class="box" x="580" y="28" width="76" height="40" rx="20"/>
+<text x="618" y="53" class="nm">Live</text></g>
+<path class="{fix_cls}" d="M482 76 C482 150, 68 150, 68 80" marker-end="url(#ah)"/>
+{dot}
+<text x="275" y="160" class="fixlbl{' on' if fixing else ''}">{label}</text>
+{''.join(nodes)}
+</svg></div>""".replace("\n", "")  # one line: a blank line would end Streamlit's HTML block early
+
+
+def score_meter(scores, thr: float, animate: bool):
+    """Latest match against the pass mark. A new score slides (and counts) up from the previous one."""
+    if not scores:
+        return ('<div class="meter wait"><div class="meter-mark" style="left:' + f'{thr:.0%}' + '"></div>'
+                '<span class="meter-txt">waiting for the first score…</span></div>')
+    cur, prev = scores[-1], (scores[-2] if len(scores) > 1 else 0.0)
+    a, b = round(prev * 100), round(cur * 100)
+    ok = "ok" if cur >= thr else "low"
+    anim = " anim" if animate else ""
+    chips = " → ".join(f'<span class="chip {"ok" if x >= thr else "low"}">{pct(x)}</span>' for x in scores)
+    return (f'<div class="meter {ok}{anim}" style="--from:{a}%;--to:{b}%;--a:{a};--b:{b}">'
+            f'<div class="meter-fill"></div><div class="meter-mark" style="left:{thr:.0%}"></div>'
+            f'<span class="meter-num"></span><span class="meter-pm">pass mark {pct(thr)}</span></div>'
+            f'<div class="chips">{chips}</div>')
+
+
+def agent_log(events, new_from: int = 0, running: bool = True, last: int = 9):
+    """The agent's steps as a terminal-style log; lines from new_from on slide in, the newest one has a caret."""
+    shown = list(enumerate(events))[-last:]
+    rows = []
+    for i, e in shown:
+        t = int(e.get("t", 0))
+        cls = "fl" + (" new" if i >= new_from else "") + (" cur" if running and i == len(events) - 1 else "")
+        kind = "ok" if "passed" in e["text"] else "warn" if ("below" in e["text"] or "switching" in e["text"]) else ""
+        rows.append(f'<div class="{cls} {kind}" style="--d:{max(0, i - new_from) * .12:.2f}s">'
+                    f'<span class="ft">{t // 60}:{t % 60:02d}</span>{e["text"]}</div>')
+    if not rows:
+        rows.append('<div class="fl cur"><span class="ft">0:00</span>Starting…</div>')
+    return f'<div class="feed"><div class="feed-head">Agent log</div>{"".join(rows)}</div>'
 
 
 def framed(img: bytes, note: str, kind: str = "page", reveal: bool = False):
@@ -633,34 +816,48 @@ else:
 
 # ---------- live progress ----------
 if ss.get("job_id") and not ss.get("result"):
-    box, shown, misses = st.empty(), None, 0  # shown = the attempt currently in the preview next to the sketch
-    tag = ghost_label("")  # the cursor's name tag while no attempt is on screen yet
+    timer, panel, attempts_box = st.empty(), st.empty(), st.empty()
+    shown, misses = None, 0  # shown = the attempt currently in the preview next to the sketch
+    tag = ghost_label("")  # the lead cursor's name tag while no attempt is on screen yet
+    drawn, log_seen, n_scores, n_attempts = None, 0, 0, -1  # what's on screen, so it's only redrawn when it changes
     while True:
         try:
             r = api_get(f"/builds/{ss.job_id}")
             if r.status_code == 404:  # the API was restarted and forgot this build
-                box.warning("This build is no longer on the server (it was probably restarted). "
-                            "Press **Build** to start again.")
+                panel.warning("This build is no longer on the server (it was probably restarted). "
+                              "Press **Build** to start again.")
                 ss.job_id = None
                 break
             r.raise_for_status()
             j, misses = r.json(), 0
         except requests.RequestException as e:
             misses += 1
-            if misses < 4:  # a short drop: keep the progress on screen and try again
-                time.sleep(2)
+            if misses < 6:  # a short drop: keep the progress on screen and try again
+                time.sleep(1)
                 continue
-            box.error(friendly(e) + " Your build may still be running: reload the page in a minute.")
+            panel.error(friendly(e) + " Your build may still be running: reload the page in a minute.")
             break
         elapsed = int(time.time() - ss.started)
-        with box.container():
-            st.info(f"**{j.get('activity', 'Queued')}**  ·  {elapsed // 60}m {elapsed % 60:02d}s")
-            if j.get("scores"):
-                st.write("Scores so far: " + "  →  ".join(pct(x) for x in j["scores"]) + "  (pass mark 75%)")
-            timeline(j, float(j.get("threshold") or 0.75), finished=False)
+        thr = float(j.get("threshold") or 0.75)
+        timer.markdown(f'<div class="live-time"><b>{j.get("activity", "Queued")}</b> · {elapsed // 60}m '
+                       f'{elapsed % 60:02d}s</div>', unsafe_allow_html=True)
+        events, scores, stage = j.get("events") or [], j.get("scores") or [], j.get("stage") or "write"
+        rnd = (events[-1].get("round") if events else None) or len(scores) + 1
+        state = (stage, rnd, len(scores), len(events))
+        if state != drawn:  # a new step: redraw the panel (its animations restart only now, not every poll)
+            with panel.container():
+                st.markdown(loop_diagram(stage, rnd), unsafe_allow_html=True)
+                left, right = st.columns([1, 1.25], gap="medium")
+                left.markdown(score_meter(scores, thr, len(scores) != n_scores), unsafe_allow_html=True)
+                right.markdown(agent_log(events, log_seen), unsafe_allow_html=True)
+            drawn, log_seen, n_scores = state, len(events), len(scores)
+        if len(j.get("attempts") or []) != n_attempts:
+            n_attempts = len(j.get("attempts") or [])
+            with attempts_box.container():
+                timeline(j, thr, finished=False)
         done_rounds = [a["round"] for a in j.get("attempts") or [] if a.get("has_screenshot")]
-        if shown is None and ghost_label(j.get("activity", "")) != tag:
-            tag = ghost_label(j.get("activity", ""))
+        if shown is None and ghost_label(stage) != tag:
+            tag = ghost_label(stage)
             preview.markdown(ghost("Building your page…", tag), unsafe_allow_html=True)
         if done_rounds and done_rounds[-1] != shown:  # a new attempt: it replaces the skeleton
             img = round_shot(ss.job_id, done_rounds[-1])
@@ -671,7 +868,7 @@ if ss.get("job_id") and not ss.get("result"):
         if j.get("status") in ("done", "failed"):
             ss.result = j
             st.rerun()  # redraw everything, top bar included, with the finished result
-        time.sleep(2)
+        time.sleep(1)
 
 # ---------- result ----------
 j = ss.get("result")
@@ -720,6 +917,10 @@ if j:
             st.rerun()
 
     timeline(j, thr, finished=True)
+    if j.get("events"):
+        with st.expander("Agent log: every step of this build"):
+            st.markdown(agent_log(j["events"], new_from=len(j["events"]), running=False, last=200),
+                        unsafe_allow_html=True)
     if len(j.get("scores") or []) > 1:  # one attempt = one dot, which the Match box already says
         df = pd.DataFrame({"attempt": range(1, len(j["scores"]) + 1), "match": j["scores"]})
         line = alt.Chart(df).mark_line(color="#a3e635", strokeWidth=2.5,

@@ -70,26 +70,47 @@ def _progress(job_id: str):
 
     def on_progress(event: str, data: dict):
         t = round(time.time() - job["started_at"], 1)
+        n = data.get("round", job.get("_round", 1))
+        line = None  # what this step adds to the activity feed
         if event == "round_start":
             job["_skipped"] = []  # AI models that failed during this round
-            job["activity"] = (f"Round {data['round']}: fixing the page using the scorer's feedback" if data["fixing"]
+            job["_round"], job["_fixing"] = n, data["fixing"]
+            job["stage"] = "fix" if data["fixing"] else "write"
+            job["activity"] = (f"Round {n}: fixing the page using the scorer's feedback" if data["fixing"]
                                else "Round 1: the AI is writing the page from your sketch")
+            line = job["activity"]
+        elif event == "model_try":
+            line = f"Round {n}: asking {data['model']} to {'fix' if job.get('_fixing') else 'write'} the page"
         elif event == "model_failed":
             job.setdefault("_skipped", []).append(f"{data['model']} {data['why']}")
             job["activity"] = f"AI model {data['model']} {data['why']}, switching to the next one"
+            line = job["activity"]
+        elif event == "render_start":
+            job["stage"] = "render"
+            job["activity"] = f"Round {n}: rendering the page in a browser and taking a screenshot"
+            line = job["activity"]
+        elif event == "score_start":
+            job["stage"] = "score"
+            job["activity"] = f"Round {n}: the scorer compares the screenshot with your sketch"
+            line = job["activity"]
         elif event == "round_done":
+            job["stage"] = "decide"
             job["rounds"] = data["round"]
             job.setdefault("scores", []).append(round(data["score"], 4))
             if data.get("screenshot"):
                 SHOTS[job_id] = data["screenshot"]  # latest round, so the UI can show it before the build ends
                 ROUND_SHOTS.setdefault(job_id, {})[data["round"]] = data["screenshot"]
                 job["shot_round"] = data["round"]
+            decision = data.get("stop_reason") or "retry"  # retry / accepted / timeout / max_rounds / ...
             job.setdefault("attempts", []).append({
                 "round": data["round"], "score": round(data["score"], 4), "model": data.get("model", ""),
-                "decision": data.get("stop_reason") or "retry",  # retry / accepted / timeout / max_rounds / ...
-                "skipped_models": job.pop("_skipped", []), "has_screenshot": bool(data.get("screenshot"))})
+                "decision": decision, "skipped_models": job.pop("_skipped", []),
+                "has_screenshot": bool(data.get("screenshot"))})
             job["activity"] = f"Round {data['round']} scored {data['score']:.0%}"
-        job.setdefault("events", []).append({"t": t, "event": event, "text": job.get("activity", "")})
+            line = job["activity"] + {"retry": ": below the pass mark, the agent will fix it",
+                                      "accepted": ": passed, page accepted"}.get(decision, ": stopping here")
+        if line:
+            job.setdefault("events", []).append({"t": t, "event": event, "round": n, "text": line})
     return on_progress
 
 
@@ -103,7 +124,9 @@ def run_job(job_id: str, sketch: bytes):
     except Exception as e:
         log.exception("build crashed")
         res = dict(success=False, rounds=0, latency_s=0, api_calls=0, error=str(e), score=0.0)
-    JOBS[job_id].pop("_skipped", None)
+    for k in ("_skipped", "_round", "_fixing"):  # working notes of on_progress, not part of the record
+        JOBS[job_id].pop(k, None)
+    JOBS[job_id]["stage"] = "done"
     metrics.record(res)
     shot = res.pop("screenshot", None)  # bytes: keep out of the JSON job record
     if shot:
