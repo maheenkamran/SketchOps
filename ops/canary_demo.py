@@ -5,6 +5,7 @@ from pathlib import Path
 
 STATE = Path(__file__).resolve().parent.parent / "data" / "canary_demo.json"
 os.environ["CANARY_STATE"] = str(STATE)  
+os.environ["STABLE_PROMPT_VERSION"] = "v1"  
 STATE.unlink(missing_ok=True)
 
 from ops import canary  # noqa: E402
