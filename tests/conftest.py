@@ -4,6 +4,9 @@ import os
 # Mock mode = fake LLM and fake renderer: tests need no API keys, browser or internet.
 # Set before any project import, because shared/config.py reads it once at import time.
 os.environ["MOCK_MODE"] = "1"
+# No Langfuse in tests: empty keys win over .env, so tests never send traces to (or fetch prompts from) a real server
+os.environ["LANGFUSE_PUBLIC_KEY"] = ""
+os.environ["LANGFUSE_SECRET_KEY"] = ""
 
 import pytest  # noqa: E402
 

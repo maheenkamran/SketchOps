@@ -25,9 +25,11 @@ class State(TypedDict, total=False):
     model_used: str
     api_calls: int
     tokens: int
+    cost_usd: float  # paid-tier price of all model calls so far (models without a price add 0)
     fallback_used: bool
     stop_reason: str
     history: List[dict]  # one entry per round (html, screenshot, score...) - used to build the D1 dataset
+    step: dict  # this round's write/render/score details (times, exact prompt, tokens), sent to the tracer
 
 
 def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], float],
@@ -49,26 +51,34 @@ def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], f
         timing["round_start"] = time.time()
         tell("round_start", {"round": s.get("round", 0) + 1, "fixing": s.get("round", 0) > 0})
         if s.get("round", 0) == 0:
-            prompt, prev, shot = prompts["generate"], None, None
+            kind, prompt, prev, shot = "generate", prompts["generate"], None, None
         else:
-            prompt = prompts["fix"].replace("{score}", f"{s['score']:.2f}")
+            kind, prompt = "fix", prompts["fix"].replace("{score}", f"{s['score']:.2f}")
             prev, shot = s["html"], s.get("screenshot")
+        t = time.time()
         r = generate(prompt, sketch, prev, shot, on_event=tell)
-        return {"html": r["html"], "model_used": r["model_used"],
+        step = {"generate": dict(kind=kind, start=t, end=time.time(), prompt=r.get("prompt_sent", prompt),
+                                 images=r.get("images", []), usage=r.get("usage", {}), cost=r.get("cost"),
+                                 models_failed=r.get("models_failed", []))}
+        return {"html": r["html"], "model_used": r["model_used"], "step": step,
                 "api_calls": s.get("api_calls", 0) + r["api_calls"],
                 "tokens": s.get("tokens", 0) + r.get("tokens", 0),
+                "cost_usd": s.get("cost_usd", 0.0) + r.get("cost_usd", 0.0),
                 "fallback_used": s.get("fallback_used", False) or r["fallback_used"]}
 
     def n_render(s: State):
         tell("render_start", {"round": s.get("round", 0) + 1})
+        t, shot, err = time.time(), None, ""
         try:
-            return {"screenshot": render(s["html"])}
+            shot = render(s["html"])
         except Exception as e:
             log.warning("render failed: %s", e)
-            return {"screenshot": None}
+            err = str(e)[:200]
+        return {"screenshot": shot, "step": {**s.get("step", {}), "render": dict(start=t, end=time.time(), error=err)}}
 
     def n_score(s: State):
         tell("score_start", {"round": s.get("round", 0) + 1})
+        t_score = time.time()
         shot = s.get("screenshot")
         sc = 0.0
         if shot:
@@ -91,10 +101,12 @@ def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], f
             out["stop_reason"] = gov.should_stop(rounds, scores, time.time() - t0) or ""
         tell("round_done", {"round": rounds, "score": sc, "model": s.get("model_used", ""),
                             "screenshot": shot, "stop_reason": out["stop_reason"]})
+        step = {**s.get("step", {}), "score": dict(start=t_score, end=time.time(), threshold=config.SCORE_THRESHOLD,
+                                                    decision=out["stop_reason"] or "fix again")}
         trace_round(trace_id=trace_id, round_no=rounds, prompt_version=prompt_version,
                     model=s.get("model_used", ""), html=s["html"], score=sc,
                     latency_s=round_latency,
-                    api_calls=s.get("api_calls", 0), screenshot_bytes=len(shot or b""))
+                    api_calls=s.get("api_calls", 0), screenshot_bytes=len(shot or b""), steps=step)
         return out
 
     def route(s: State):
@@ -109,6 +121,6 @@ def run_agent(sketch: bytes, prompts: dict, score_fn: Callable[[bytes, bytes], f
     g.add_edge("render", "score")
     g.add_conditional_edges("score", route, {END: END, "generate": "generate"})
     app = g.compile()
-    return app.invoke({"round": 0, "scores": [], "api_calls": 0, "tokens": 0, "history": [],
+    return app.invoke({"round": 0, "scores": [], "api_calls": 0, "tokens": 0, "cost_usd": 0.0, "history": [],
                        "best_score": -1.0},
                       config={"recursion_limit": 4 * config.MAX_ROUNDS + 10})

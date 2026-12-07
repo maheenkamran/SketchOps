@@ -1,4 +1,5 @@
 """Shared settings. Everything can be overridden with environment variables / .env"""
+import json
 import os
 from pathlib import Path
 
@@ -37,6 +38,12 @@ GEMINI_TIMEOUT_S = _f("GEMINI_TIMEOUT_S", 150)  # one page normally takes 35-75 
 # a model that was overloaded (503), too slow (504/timeout) or failed otherwise is skipped for this long,
 # so every page doesn't first wait on the models that are down; it is used again after the cool-down
 GEMINI_COOLDOWN_S = _f("GEMINI_COOLDOWN_S", 600)
+# Paid-tier list prices in USD per 1M tokens: (input, output incl. thinking). Checked 8 Dec 2026 on
+# ai.google.dev/gemini-api/docs/pricing. The free tier costs $0; these show what a build WOULD cost when paid.
+# Models without a price get tokens but no cost. Override with GEMINI_PRICES='{"model": [in, out], ...}'.
+GEMINI_PRICES = {"gemini-3.5-flash": (1.50, 9.00), "gemini-3.5-flash-lite": (0.30, 2.50),
+                 "gemini-3.1-flash-lite": (0.25, 1.50)}
+GEMINI_PRICES.update({k: tuple(v) for k, v in json.loads(os.getenv("GEMINI_PRICES") or "{}").items()})
 GROQ_VISION_MODEL = os.getenv("GROQ_VISION_MODEL", "qwen/qwen3.8-27b")  # only vision model left on Groq
 # Groq's free tier allows 1000 output tokens/min, too few for a whole page -> off for generation by default
 GROQ_FALLBACK = _b("GROQ_FALLBACK", "0")

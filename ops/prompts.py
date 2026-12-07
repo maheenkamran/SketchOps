@@ -5,6 +5,7 @@ import logging
 import os
 
 log = logging.getLogger("prompts")
+_clients = {}  # (version, kind) -> the Langfuse prompt last fetched, so traces can link each step to its prompt
 
 _RULES = """Rules:
 - Output ONE complete self-contained HTML file inside a single ```html code block, nothing else.
@@ -58,15 +59,27 @@ def get_prompt(version: str) -> dict:
 
             lf = Langfuse(host=os.getenv("LANGFUSE_HOST", "http://localhost:3001"))
             for kind in ("generate", "fix"):
-                out[kind] = lf.get_prompt(f"sketch_to_html_{kind}", label=version).prompt
+                pc = lf.get_prompt(f"sketch_to_html_{kind}", label=version)
+                out[kind] = pc.prompt
+                _clients[(version, kind)] = pc
         except Exception as e:
             log.warning("Langfuse prompt fetch failed (%s) -> using local '%s'", e, version)
+            out = dict(LOCAL[version])  # all local, so a half-fetched set never mixes sources
+            for kind in ("generate", "fix"):
+                _clients.pop((version, kind), None)
     return out
+
+
+def prompt_client(version: str, kind: str):
+    """The Langfuse prompt used for this version and kind ("generate"/"fix"), or None if it came from the local copy."""
+    return _clients.get((version, kind))
 
 
 def push_local_prompts():
     """One-off: python -c 'from ops.prompts import push_local_prompts as p; p()'"""
     from langfuse import Langfuse
+
+    import shared.config  # noqa: F401  (loads the Langfuse keys from .env)
 
     lf = Langfuse(host=os.getenv("LANGFUSE_HOST", "http://localhost:3001"))
     for version, ps in LOCAL.items():

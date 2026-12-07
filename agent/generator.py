@@ -56,8 +56,12 @@ def _gemini(text, images, model):
     r = client.models.generate_content(model=model, contents=contents)
     if not r.text:  # e.g. blocked by a safety filter -> treat as a failure so Groq takes over
         raise RuntimeError("Gemini returned no text")
-    tokens = getattr(getattr(r, "usage_metadata", None), "total_token_count", 0) or 0
-    return r.text, tokens
+    u = getattr(r, "usage_metadata", None)
+    thinking = getattr(u, "thoughts_token_count", 0) or 0  # thinking is billed as output, so it counts as output
+    usage = {"input": getattr(u, "prompt_token_count", 0) or 0,
+             "output": (getattr(u, "candidates_token_count", 0) or 0) + thinking,
+             "thinking": thinking, "total": getattr(u, "total_token_count", 0) or 0}
+    return r.text, usage
 
 
 def _groq(text, images):
@@ -73,7 +77,19 @@ def _groq(text, images):
         messages=[{"role": "user", "content": content}],
         max_tokens=8192,  # desktop pages are long; 4096 could cut the HTML off
     )
-    return r.choices[0].message.content, getattr(r.usage, "total_tokens", 0) or 0
+    u = r.usage
+    return r.choices[0].message.content, {"input": getattr(u, "prompt_tokens", 0) or 0,
+                                          "output": getattr(u, "completion_tokens", 0) or 0,
+                                          "total": getattr(u, "total_tokens", 0) or 0}
+
+
+def cost(model: str, usage: dict):
+    """Paid-tier price of one call in USD: {"input", "output", "total"}, or None if the model has no price."""
+    p = config.GEMINI_PRICES.get(model)
+    if not p:
+        return None
+    i, o = usage.get("input", 0) * p[0] / 1e6, usage.get("output", 0) * p[1] / 1e6
+    return {"input": round(i, 6), "output": round(o, 6), "total": round(i + o, 6)}
 
 
 def _why(e) -> str:
@@ -90,26 +106,31 @@ def _why(e) -> str:
 
 def generate(prompt: str, sketch: bytes, prev_html: str = None, screenshot: bytes = None,
              on_event=None) -> dict:
-    """Returns dict(html, model_used, api_calls, fallback_used, tokens).
+    """Returns dict(html, model_used, api_calls, fallback_used, tokens, cost_usd), plus for tracing: prompt_sent (the
+    exact text sent), images (what the attached images are), usage (input/output/thinking/total tokens), cost (USD
+    split, or None if the model has no price) and models_failed.
     on_event(event, data), if given, is told which model is asked (model_try) and when one fails and the next one
     is tried (model_failed), for live progress."""
     if config.MOCK_MODE:
-        return dict(html=MOCK_HTML, model_used="mock", api_calls=1, fallback_used=False, tokens=0)
+        return dict(html=MOCK_HTML, model_used="mock", api_calls=1, fallback_used=False, tokens=0,
+                    prompt_sent=prompt, images=["sketch"], usage={"input": 0, "output": 0, "total": 0},
+                    cost=None, cost_usd=0.0, models_failed=[])
 
     text = prompt
-    images = [_shrink(sketch)]
+    images, what = [_shrink(sketch)], ["sketch"]
     text += "\n\nImage 1 is the hand-drawn sketch."
     if prev_html and screenshot:
         images.append(_shrink(screenshot))
+        what.append("screenshot of the current page")
         text += "\nImage 2 is a screenshot of the CURRENT code rendered.\n\nCURRENT CODE:\n" + prev_html
 
-    api_calls, errors = 0, []
+    api_calls, errors, failed = 0, [], []
     for model in _models_to_try():
         if on_event:
             on_event("model_try", {"model": model})
         try:
             api_calls += 1
-            out, tokens = _gemini(text, images, model)
+            out, usage = _gemini(text, images, model)
             _cooling.pop(model, None)
             break
         except Exception as e:  # quota, overloaded, model not available, network ...
@@ -120,12 +141,18 @@ def generate(prompt: str, sketch: bytes, prev_html: str = None, screenshot: byte
             log.warning("%s failed (%s) -> trying the next model", model, str(e)[:120])
             if on_event:
                 on_event("model_failed", {"model": model, "why": _why(e)})
+            failed.append(f"{model}: {_why(e)}")
             errors.append(f"{model}: {str(e)[:80]}")
     else:  # no Gemini model worked
         if not config.GROQ_FALLBACK:
             raise RuntimeError("all Gemini models failed or are out of quota: " + " | ".join(errors))
         api_calls += 1
-        out, tokens = _groq(text, images)
+        out, usage = _groq(text, images)
         model = config.GROQ_VISION_MODEL
+    if not isinstance(usage, dict):  # only a total was given
+        usage = {"input": 0, "output": 0, "total": usage or 0}
+    c = cost(model, usage)
     return dict(html=extract_html(out), model_used=model, api_calls=api_calls,
-                fallback_used=model != config.GEMINI_MODELS[0], tokens=tokens)
+                fallback_used=model != config.GEMINI_MODELS[0], tokens=usage.get("total", 0),
+                prompt_sent=text, images=what, usage=usage, cost=c, cost_usd=c["total"] if c else 0.0,
+                models_failed=failed)

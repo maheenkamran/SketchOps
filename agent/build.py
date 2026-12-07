@@ -33,6 +33,7 @@ def build(sketch: bytes, prompt_version: str = None, explain: bool = False, on_p
         latency_s=round(time.time() - t0, 3),
         api_calls=st.get("api_calls", 0),
         tokens=st.get("tokens", 0),
+        cost_usd=round(st.get("cost_usd", 0.0), 6),
         model_used=st.get("model_used", ""),
         fallback_used=st.get("fallback_used", False),
         stop_reason=st.get("stop_reason", ""),
